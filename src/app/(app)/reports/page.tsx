@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Stat } from "@/components/ui/Stat";
 import { MonthCalendarGrid } from "@/components/calendar/MonthCalendarGrid";
+import { ReportTextBox } from "@/components/reports/ReportTextBox";
 
 function weekDates(week: ReportPeriod): string[] {
   const out: string[] = [];
@@ -103,6 +104,7 @@ export default async function ReportsPage({
           >
             この週のレポートをPDFでダウンロード
           </a>
+          <ReportTextBox periodType="week" period={{ from: week.from, to: week.to }} tasks={weekTasks} />
           <ul className="space-y-1.5">
             {weekDates(week).map((date) => {
               const dTasks = weekTasks.filter((t) => t.taskDate === date);
@@ -168,6 +170,7 @@ export default async function ReportsPage({
           >
             この月のレポートをPDFでダウンロード
           </a>
+          <ReportTextBox periodType="month" period={{ from: month.from, to: month.to }} tasks={monthTasks} />
           <MonthCalendarGrid
             month={monthParam}
             tasks={monthTasks}
