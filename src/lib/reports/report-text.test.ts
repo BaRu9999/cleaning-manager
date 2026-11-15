@@ -26,6 +26,7 @@ describe("buildReportText", () => {
 
     expect(text).toContain("【清掃週間報告｜11月9日〜11月15日】");
     expect(text).toContain("今週の清掃チェック表をPDFで添付します。");
+    expect(text).toContain("完了率100%（予定2件・完了2件・未実施0件）");
     expect(text).toContain("予定していた清掃はすべて完了しました。");
     expect(text).toContain("■ 来週への引き継ぎ\nなし");
     expect(text).toContain("確認者　山田");
@@ -47,6 +48,7 @@ describe("buildReportText", () => {
       reporterName: "",
     });
 
+    expect(text).toContain("完了率25%（予定4件・完了1件・未実施3件）");
     expect(text).toContain("以下の清掃が未完了です。");
     expect(text).toContain("・排水溝清掃（2件）");
     expect(text).toContain("・床モップ");
@@ -65,6 +67,7 @@ describe("buildReportText", () => {
 
     expect(text).toContain("【清掃月間報告｜11月1日〜11月30日】");
     expect(text).toContain("今月の清掃チェック表をPDFで添付します。");
+    expect(text).toContain("完了率0%（予定0件・完了0件・未実施0件）");
     expect(text).toContain("■ 来月への引き継ぎ\nなし");
   });
 });

@@ -41,10 +41,11 @@ export function buildReportText(input: {
   const periodLabel = `${monthDayJp(period.from)}〜${monthDayJp(period.to)}`;
   const name = reporterName.trim() || "○○";
 
+  const statsLine = `完了率${overall.rate}%（予定${overall.planned}件・完了${overall.done}件・未実施${overall.missed}件）`;
   const resultLines =
     overall.missed === 0
-      ? ["予定していた清掃はすべて完了しました。"]
-      : ["以下の清掃が未完了です。", ...missedItemLines(tasks)];
+      ? [statsLine, "予定していた清掃はすべて完了しました。"]
+      : [statsLine, "以下の清掃が未完了です。", ...missedItemLines(tasks)];
 
   return [
     `【${titleLabel}｜${periodLabel}】`,
