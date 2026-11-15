@@ -408,6 +408,14 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
   実施不可フォームの「翌日に繰り越す」チェックで個別に判断済みのため）。繰り越されたタスクは
   通常のタスクと同じく一覧に「前日から繰越」バッジ付きで表示され、直後の自動割当で
   その日出勤しているスタッフへ割り振られます。
+- **繰越チェーンの自動完了**: 週1回などの低頻度清掃が繰越を何日も重ねた末に完了した場合、
+  完了するのは鎖の末端（最新の1件）だけだと、それ以前の繰越元タスクが `overdue` のまま残り、
+  完了率・未実施ランキング等で「同じ清掃が複数回未実施」としてダブルカウントされてしまいます。
+  これを防ぐため、タスク完了時（`completeTaskAction`）に `origin_task_id` を遡り
+  （`resolveCarryOverChain()`、`src/lib/cleaning/run-carry-over.ts`）、まだ
+  `done`/`skipped` でない繰越元タスクも同じ完了時刻・完了者でまとめて「完了」扱いにします
+  （既に `done`/`skipped` な祖先に当たった時点で停止）。履歴には
+  `action='complete_via_carry_over'` のログが残ります。手動スキップ時の繰越は対象外です。
 - 認証: `Authorization: Bearer ${CRON_SECRET}`。未設定・不一致は **401**。認証なしでは実行できません（`?key=<CRON_SECRET>` でも可）。
 - すべて **Asia/Tokyo 基準**で処理します（`src/lib/date/jst.ts`）。
 - 手動テスト:
@@ -530,6 +538,9 @@ npm run set-admin -- you@example.com   # 管理者作成 / 復旧
   （`/admin/master`）への新規項目登録を清掃リーダーも使えるようにするための変更
   （詳細は `docs/DESIGN.md` §2）。既存項目の編集・無効化・削除（update/delete）は
   従来どおり管理者のみ
+- `0013_carry_over_auto_complete.sql`: `cleaning_logs.action` に `complete_via_carry_over` を
+  追加。週1回等の低頻度清掃が繰越を重ねた末に完了した場合、繰越元タスクも遡って完了扱いに
+  する（詳細は `docs/DESIGN.md` §9-E）ための新しいログ種別。既存データは変更しない
 
 - 1店舗運用。設定（`store_settings` / `notification_settings` / `cleaning_notification_settings`）
   は `id = 1` のシングルトン行。

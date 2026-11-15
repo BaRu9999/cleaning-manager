@@ -171,7 +171,8 @@ export type LogAction =
   | "reopen"
   | "uncomplete"
   | "carry_over"
-  | "fulfilled_early";
+  | "fulfilled_early"
+  | "complete_via_carry_over";
 
 export interface CleaningLog {
   id: string;

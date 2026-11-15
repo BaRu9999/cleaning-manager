@@ -293,6 +293,7 @@ export function mapLog(row: Row): CleaningLog {
         "uncomplete",
         "carry_over",
         "fulfilled_early",
+        "complete_via_carry_over",
       ] as const,
       "generate",
     ),

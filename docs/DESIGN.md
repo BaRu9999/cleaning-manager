@@ -297,6 +297,20 @@ Webhook URLを保存した瞬間に他システムの設定まで書き換わっ
   Cronが同日に再実行されても同じ元タスクから二重に繰越を作らない（アプリ側の事前チェックと
   DB制約の二重防御）。担当者は繰り越した後、既存の自動割当（§8）が出勤状況に応じて
   再配分する（担当を引き継いだ人がその日出勤していなければ別の人に回る）。
+- **繰越チェーンの自動完了**（今回追加）: 週1回などの低頻度清掃が `pending`/`overdue` のまま
+  自動繰越を何日も重ねた場合、完了するのは鎖の末端（最新の1件）だけで、それ以前の繰越元
+  タスクは `overdue` のまま残る。`src/lib/cleaning/stats.ts` の集計（`overallCompletion` /
+  `missRanking` 等）は状態列を直接見るだけの純関数のため、これを放置すると
+  「同じ清掃が複数回未実施」としてダブルカウントされてしまう。これを防ぐため、
+  `completeTaskAction`（`task-actions.ts`）がタスクを `done` にした直後、その
+  `origin_task_id` を遡り（`resolveCarryOverChain()`、`run-carry-over.ts`）、まだ
+  `done`/`skipped` でない繰越元タスクも同じ完了時刻・完了者でまとめて `done` にする
+  （`was_overdue=true` も設定）。すでに `done`/`skipped` な祖先に当たった時点で停止（誤って
+  上書きしない）。各段に `cleaning_logs` へ `action='complete_via_carry_over'` を1行追加し、
+  「なぜ過去の日付が完了扱いになっているか」を履歴に残す（`LogTimeline` に表示ラベルあり）。
+  `cleaning_logs.action` のCHECK制約を migration `0013` で拡張。
+  手動スキップ時の繰越（`skipTaskAction` の `carryOver`オプション）は対象外（今回の要望は
+  「繰り越して完了した場合」のみのため、スキップで終わったチェーンは変更していない）。
 
 ## 9-F. 前倒し消化（`src/lib/cleaning/pull-forward.ts`）
 

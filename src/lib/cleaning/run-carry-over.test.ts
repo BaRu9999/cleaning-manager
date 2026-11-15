@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryOverOneTask, runAutoCarryOver } from "./run-carry-over";
+import { carryOverOneTask, resolveCarryOverChain, runAutoCarryOver } from "./run-carry-over";
 import type { CarryOverSourceTask } from "./carry-over";
 
 const source: CarryOverSourceTask = {
@@ -38,9 +38,11 @@ function makeClient(handlers: Record<string, (() => unknown)[]>) {
       const builder: Record<string, unknown> = {
         select: () => builder,
         insert: () => builder,
+        update: () => builder,
         eq: () => builder,
         in: () => Promise.resolve(result),
         single: () => Promise.resolve(result),
+        maybeSingle: () => Promise.resolve(result),
         then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
           Promise.resolve(result).then(resolve, reject),
       };
@@ -193,5 +195,100 @@ describe("runAutoCarryOver", () => {
     });
     // t-already はスケジュール確認にも insert にも進まない（事前チェックで弾かれる）
     expect(calls.filter((c) => c.table === "cleaning_schedules")).toHaveLength(2);
+  });
+});
+
+describe("resolveCarryOverChain", () => {
+  it("originTaskId が無ければ何もしない", async () => {
+    const { client, calls } = makeClient({});
+    const result = await resolveCarryOverChain(client as never, {
+      originTaskId: null,
+      completedAt: "2026-11-14T06:00:00.000Z",
+      completedById: "staff-1",
+    });
+    expect(result).toEqual({ resolved: 0 });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("繰越チェーンを遡って done にし、各段でログを残す", async () => {
+    const { client, calls } = makeClient({
+      cleaning_tasks: [
+        () => ({
+          data: {
+            id: "t-day2",
+            status: "overdue",
+            origin_task_id: "t-day1",
+            master_id: "m1",
+            master_name: "排水溝清掃",
+            task_date: "2026-11-11",
+          },
+          error: null,
+        }),
+        () => ({ data: null, error: null }), // update t-day2
+        () => ({
+          data: {
+            id: "t-day1",
+            status: "overdue",
+            origin_task_id: null,
+            master_id: "m1",
+            master_name: "排水溝清掃",
+            task_date: "2026-11-10",
+          },
+          error: null,
+        }),
+        () => ({ data: null, error: null }), // update t-day1
+      ],
+      cleaning_logs: [() => ({ data: null, error: null }), () => ({ data: null, error: null })],
+    });
+
+    const result = await resolveCarryOverChain(client as never, {
+      originTaskId: "t-day2",
+      completedAt: "2026-11-14T06:00:00.000Z",
+      completedById: "staff-1",
+    });
+
+    expect(result).toEqual({ resolved: 2 });
+    expect(calls.filter((c) => c.table === "cleaning_logs")).toHaveLength(2);
+  });
+
+  it("既に done/skipped な祖先に当たったら、そこで止まる", async () => {
+    const { client, calls } = makeClient({
+      cleaning_tasks: [
+        () => ({
+          data: {
+            id: "t-day2",
+            status: "skipped",
+            origin_task_id: "t-day1",
+            master_id: "m1",
+            master_name: "排水溝清掃",
+            task_date: "2026-11-11",
+          },
+          error: null,
+        }),
+      ],
+    });
+
+    const result = await resolveCarryOverChain(client as never, {
+      originTaskId: "t-day2",
+      completedAt: "2026-11-14T06:00:00.000Z",
+      completedById: "staff-1",
+    });
+
+    expect(result).toEqual({ resolved: 0 });
+    expect(calls.filter((c) => c.table === "cleaning_logs")).toHaveLength(0);
+  });
+
+  it("祖先が見つからなければ静かに停止する", async () => {
+    const { client } = makeClient({
+      cleaning_tasks: [() => ({ data: null, error: null })],
+    });
+
+    const result = await resolveCarryOverChain(client as never, {
+      originTaskId: "t-missing",
+      completedAt: "2026-11-14T06:00:00.000Z",
+      completedById: "staff-1",
+    });
+
+    expect(result).toEqual({ resolved: 0 });
   });
 });

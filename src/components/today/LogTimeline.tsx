@@ -10,6 +10,7 @@ const ACTION_LABELS: Record<LogAction, string> = {
   uncomplete: "完了取消",
   carry_over: "翌日へ繰越",
   fulfilled_early: "前倒し消化",
+  complete_via_carry_over: "繰越完了（自動）",
 };
 
 export function LogTimeline({ logs }: { logs: CleaningLog[] }) {

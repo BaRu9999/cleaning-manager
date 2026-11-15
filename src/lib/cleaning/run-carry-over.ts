@@ -168,3 +168,77 @@ export async function runAutoCarryOver(
 
   return { date, candidates: candidates.length, carried, skippedNaturalRecur, alreadyCarried };
 }
+
+export interface ResolveCarryOverChainResult {
+  /** 遡って「完了」扱いに更新した繰越元タスクの件数 */
+  resolved: number;
+}
+
+/** origin_task_id を遡る際の無限ループ防止（通常は数日分で収まる） */
+const CHAIN_WALK_LIMIT = 60;
+
+/**
+ * 繰越チェーンを遡り、まだ done/skipped でない繰越元タスクを「完了」扱いにする。
+ *
+ * 週1回など低頻度の清掃が数日 pending/overdue のまま自動繰越（origin_task_id）を
+ * 重ねた末にようやく完了した場合、完了したのは最新の1件（鎖の末端）だけで、
+ * それ以前の繰越元タスクは overdue のまま残ってしまい、完了率・未実施ランキング等の
+ * 集計（src/lib/cleaning/stats.ts、状態列を直接見るだけの純関数）で
+ * 「同じ清掃が複数回未実施」とダブルカウントされてしまう。
+ * 実際には最後に1回まとめて実施されたとみなし、鎖全体を done にする。
+ * すでに done/skipped な祖先に当たった時点で停止（誤って上書きしない）。
+ */
+export async function resolveCarryOverChain(
+  supabase: SupabaseClient,
+  input: { originTaskId: string | null; completedAt: string; completedById: string },
+): Promise<ResolveCarryOverChainResult> {
+  let currentId = input.originTaskId;
+  let resolved = 0;
+
+  for (let guard = 0; currentId && guard < CHAIN_WALK_LIMIT; guard += 1) {
+    const { data } = await supabase
+      .from("cleaning_tasks")
+      .select("id, status, origin_task_id, master_id, master_name, task_date")
+      .eq("id", currentId)
+      .maybeSingle();
+    const ancestor = data as
+      | {
+          id: string;
+          status: string;
+          origin_task_id: string | null;
+          master_id: string | null;
+          master_name: string;
+          task_date: string;
+        }
+      | null;
+    if (!ancestor) break;
+    if (ancestor.status === "done" || ancestor.status === "skipped") break;
+
+    const { error } = await supabase
+      .from("cleaning_tasks")
+      .update({
+        status: "done",
+        completed_at: input.completedAt,
+        completed_by: input.completedById,
+        was_overdue: true,
+      })
+      .eq("id", ancestor.id);
+    if (error) break;
+
+    await supabase.from("cleaning_logs").insert({
+      task_id: ancestor.id,
+      master_id: ancestor.master_id,
+      master_name: ancestor.master_name,
+      task_date: ancestor.task_date,
+      action: "complete_via_carry_over",
+      status_after: "done",
+      actor_id: input.completedById,
+      comment: "繰越先での完了により完了扱い",
+    });
+
+    resolved += 1;
+    currentId = ancestor.origin_task_id;
+  }
+
+  return { resolved };
+}

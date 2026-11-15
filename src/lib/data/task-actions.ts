@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { assertAdmin, assertAdminOrCleaningLeader, assertMember, ForbiddenError } from "@/lib/auth/guard";
 import { addDays, jstDateString, jstDateTimeToInstant } from "@/lib/date/jst";
 import { resolveDueTime } from "@/lib/cleaning/slots";
-import { carryOverOneTask } from "@/lib/cleaning/run-carry-over";
+import { carryOverOneTask, resolveCarryOverChain } from "@/lib/cleaning/run-carry-over";
 import { getStoreSettings } from "./settings";
 import { SKIP_REASON_CODES, TIME_SLOTS } from "@/config/constants";
 import type { LogAction, PhotoRequirement, Priority, TimeSlotKey } from "@/lib/types/domain";
@@ -35,12 +35,13 @@ interface TaskRow {
   priority: string;
   estimated_minutes: number | null;
   notes: string | null;
+  origin_task_id: string | null;
 }
 
 const TASK_ROW_SELECT =
   "id, status, was_overdue, master_id, master_name, photo_requirement, task_date, " +
   "assignee_id, area_id, area_label, category_id, category_label, time_slot, fixed_time, " +
-  "due_at, position, priority, estimated_minutes, notes";
+  "due_at, position, priority, estimated_minutes, notes, origin_task_id";
 
 async function loadTask(supabase: DB, id: string): Promise<TaskRow | null> {
   const { data } = await supabase
@@ -142,11 +143,12 @@ export async function completeTaskAction(
       }
     }
 
+    const completedAt = new Date().toISOString();
     const { error } = await supabase
       .from("cleaning_tasks")
       .update({
         status: "done",
-        completed_at: new Date().toISOString(),
+        completed_at: completedAt,
         completed_by: me.id,
         comment: parsed.data.comment || null,
         actual_minutes: parsed.data.actualMinutes ?? null,
@@ -158,6 +160,15 @@ export async function completeTaskAction(
       comment: parsed.data.comment || null,
       actualMinutes: parsed.data.actualMinutes ?? null,
     });
+    // 週1回等の低頻度清掃が自動繰越（origin_task_id）を重ねた末に完了した場合、
+    // 繰越元タスクも遡って完了扱いにする（集計でのダブルカウントを防ぐ）
+    if (task.origin_task_id) {
+      await resolveCarryOverChain(supabase, {
+        originTaskId: task.origin_task_id,
+        completedAt,
+        completedById: me.id,
+      });
+    }
     revalidateTaskViews(taskId);
     return ok();
   } catch (e) {
