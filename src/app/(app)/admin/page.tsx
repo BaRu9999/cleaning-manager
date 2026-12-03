@@ -22,7 +22,7 @@ import { RegenerateButton } from "@/components/today/RegenerateButton";
 export const dynamic = "force-dynamic";
 
 function rateTone(rate: number) {
-  return rate >= 90 ? "good" : rate >= 70 ? "warning" : "danger";
+  return rate >= 90 ? "success" : rate >= 70 ? "warning" : "danger";
 }
 
 export default async function AdminDashboardPage() {
@@ -86,9 +86,9 @@ export default async function AdminDashboardPage() {
         <Stat label="今日の完了率" value={todayC.rate} unit="%" tone={rateTone(todayC.rate)} emphasis sub={`${todayC.done}/${todayC.planned}`} />
         <Stat label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} />
         <Stat label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} />
-        <Stat label="本日の未実施" value={todayPending} unit="件" tone={todayPending > 0 ? "warning" : "good"} />
-        <Stat label="本日の期限超過" value={todayOverdue} unit="件" tone={todayOverdue > 0 ? "danger" : "good"} />
-        <Stat label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "good"} />
+        <Stat label="本日の未実施" value={todayPending} unit="件" tone={todayPending > 0 ? "warning" : "success"} />
+        <Stat label="本日の期限超過" value={todayOverdue} unit="件" tone={todayOverdue > 0 ? "danger" : "success"} />
+        <Stat label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "success"} />
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -99,7 +99,7 @@ export default async function AdminDashboardPage() {
           label="設備異常"
           value={equipmentOpenCount}
           unit="件"
-          tone={equipmentOpenCount > 0 ? "danger" : "good"}
+          tone={equipmentOpenCount > 0 ? "danger" : "success"}
           sub="未対応"
         />
       </div>

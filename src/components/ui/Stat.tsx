@@ -1,15 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { TONE_TEXT_CLASS, type Tone } from "@/lib/ui/tone";
 
-type Tone = "neutral" | "good" | "warning" | "danger" | "info";
-
-const VALUE_TONE: Record<Tone, string> = {
-  neutral: "text-slate-900",
-  good: "text-emerald-600",
-  warning: "text-amber-600",
-  danger: "text-red-600",
-  info: "text-sky-700",
-};
+export type { Tone };
 
 /** KPI カード。数字を大きく1目で。 */
 export function Stat({
@@ -39,7 +32,7 @@ export function Stat({
         className={cn(
           "tabular mt-1 font-bold leading-tight",
           emphasis ? "text-3xl" : "text-2xl",
-          VALUE_TONE[tone],
+          TONE_TEXT_CLASS[tone],
         )}
       >
         {value}

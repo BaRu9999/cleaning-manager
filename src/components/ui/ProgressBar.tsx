@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { TONE_BAR_CLASS, rateToTone } from "@/lib/ui/tone";
 
 /** 本日の進捗など。0-100 の完了率を大きく見せる。 */
 export function ProgressBar({
@@ -11,14 +12,7 @@ export function ProgressBar({
   className?: string;
 }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-  const tone =
-    pct >= 100
-      ? "bg-emerald-500"
-      : pct >= 70
-        ? "bg-sky-500"
-        : pct >= 40
-          ? "bg-amber-500"
-          : "bg-red-500";
+  const tone = TONE_BAR_CLASS[rateToTone(pct)];
 
   return (
     <div className={className}>
