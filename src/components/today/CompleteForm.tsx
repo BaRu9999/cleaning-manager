@@ -2,6 +2,7 @@
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Camera, Check, CircleSlash, Play, Wrench } from "lucide-react";
 import {
   MAX_PHOTOS_PER_TASK,
   MAX_PHOTO_BYTES,
@@ -192,8 +193,9 @@ export function CompleteForm({
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       {optimisticStatus !== "in_progress" ? (
-        <Button size="lg" onClick={start} disabled={pending}>
-          清掃開始
+        <Button variant="secondary" size="sm" onClick={start} disabled={pending}>
+          <Play className="h-3.5 w-3.5" aria-hidden />
+          開始のみ記録（他スタッフに「対応中」を表示）
         </Button>
       ) : null}
 
@@ -224,6 +226,7 @@ export function CompleteForm({
               onClick={() => fileRef.current?.click()}
               disabled={uploading || pending}
             >
+              <Camera className="h-4 w-4" aria-hidden />
               {uploading ? "アップロード中…" : "写真を撮影 / 選択"}
             </Button>
           </div>
@@ -254,6 +257,7 @@ export function CompleteForm({
         onClick={complete}
         disabled={pending || uploading}
       >
+        <Check className="h-5 w-5" aria-hidden />
         {pending ? "処理中…" : "完了する"}
       </Button>
 
@@ -264,6 +268,7 @@ export function CompleteForm({
           className="flex-1"
           onClick={() => setShowSkip((v) => !v)}
         >
+          <CircleSlash className="h-3.5 w-3.5" aria-hidden />
           実施不可
         </Button>
         <Button
@@ -272,6 +277,7 @@ export function CompleteForm({
           className="flex-1"
           onClick={() => setShowIssue((v) => !v)}
         >
+          <Wrench className="h-3.5 w-3.5" aria-hidden />
           設備異常を報告
         </Button>
       </div>

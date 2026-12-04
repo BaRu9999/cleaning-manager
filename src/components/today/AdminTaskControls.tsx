@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { CircleSlash, RotateCcw } from "lucide-react";
 import type { TaskStatus } from "@/config/constants";
 import { reopenTaskAction } from "@/lib/data/task-actions";
 import { Alert } from "@/components/ui/Alert";
@@ -35,6 +36,7 @@ export function AdminTaskControls({
       <div className="flex flex-wrap gap-2">
         {status !== "skipped" && status !== "done" ? (
           <Button size="sm" variant="secondary" onClick={() => setShowSkip((v) => !v)}>
+            <CircleSlash className="h-3.5 w-3.5" aria-hidden />
             実施不可
           </Button>
         ) : null}
@@ -45,6 +47,7 @@ export function AdminTaskControls({
             onClick={() => run(() => reopenTaskAction(taskId))}
             disabled={pending}
           >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             {status === "done" ? "完了を取り消す" : "再開する"}
           </Button>
         ) : null}
