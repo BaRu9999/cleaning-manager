@@ -1,8 +1,17 @@
 import type { ReactNode } from "react";
+import { AlertCircle, CheckCircle2, Circle, CircleSlash, PlayCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Priority, TaskStatus } from "@/config/constants";
 import { PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/config/constants";
 import { TONE_BADGE_CLASS } from "@/lib/ui/tone";
+
+const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
+  pending: Circle,
+  in_progress: PlayCircle,
+  done: CheckCircle2,
+  overdue: AlertCircle,
+  skipped: CircleSlash,
+};
 
 type Tone =
   | "neutral"
@@ -50,7 +59,13 @@ export function Badge({
 }
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
-  return <Badge tone={status}>{TASK_STATUS_LABELS[status]}</Badge>;
+  const Icon = STATUS_ICON[status];
+  return (
+    <Badge tone={status}>
+      <Icon className="h-3 w-3" aria-hidden />
+      {TASK_STATUS_LABELS[status]}
+    </Badge>
+  );
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {

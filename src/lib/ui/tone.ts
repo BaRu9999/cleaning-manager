@@ -8,6 +8,7 @@
  * 解析するため、色名を動的に組み立てることはできず、完全なクラス文字列で持つ必要がある）。
  */
 
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, type LucideIcon } from "lucide-react";
 import type { TaskStatus } from "@/config/constants";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -46,6 +47,15 @@ export const TONE_BAR_CLASS: Record<Tone, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   danger: "bg-red-500",
+};
+
+/** Alert等の見出しアイコン（トーンごとに1種類） */
+export const TONE_ICON: Record<Tone, LucideIcon> = {
+  neutral: Info,
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  danger: AlertCircle,
 };
 
 /** タスクの状態 → セマンティックトーン */
