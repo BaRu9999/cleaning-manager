@@ -3,6 +3,8 @@ import { getNotificationSettings } from "@/lib/data/settings";
 import { resolveLineConfig } from "@/lib/env";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
+import { Tabs } from "@/components/ui/Tabs";
+import { SETTINGS_TABS } from "@/components/admin/settings-tabs";
 import { NotificationSettingsForm } from "@/components/admin/NotificationSettingsForm";
 import { LineSettingsForm } from "@/components/admin/LineSettingsForm";
 
@@ -19,6 +21,7 @@ export default async function NotificationsPage() {
         title="通知設定"
         description="Slack（1チャンネルへ全体）と LINE（役職別に出し分け）。送信はすべてサーバー側の Cron から行われます。"
       />
+      <Tabs items={SETTINGS_TABS} active="/admin/notifications" />
       {settings ? (
         <>
           <NotificationSettingsForm initial={settings} />
