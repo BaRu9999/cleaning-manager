@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { UserX } from "lucide-react";
 import {
   JOB_TITLES,
   JOB_TITLE_LABELS,
@@ -18,7 +19,9 @@ import {
   setStaffVisibleCategoriesAction,
 } from "@/lib/data/staff-actions";
 import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { Select } from "@/components/ui/Field";
 
 interface StaffRow {
@@ -52,6 +55,7 @@ export function StaffManager({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [confirmingDisable, setConfirmingDisable] = useState<StaffRow | null>(null);
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
@@ -142,17 +146,15 @@ export function StaffManager({
                     </div>
                     <button
                       disabled={pending || isSelf}
-                      onClick={() => {
-                        if (confirm(`${s.displayName} を無効化しますか？`))
-                          run(() => setStaffActiveAction(s.id, false));
-                      }}
-                      className="tap shrink-0 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-40"
+                      onClick={() => setConfirmingDisable(s)}
+                      className="tap flex shrink-0 items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-40"
                     >
+                      <UserX className="h-3.5 w-3.5" aria-hidden />
                       無効化
                     </button>
                   </div>
 
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <Select
                       value={s.jobTitle}
                       disabled={pending}
@@ -294,6 +296,37 @@ export function StaffManager({
           </ul>
         </CardBody>
       </Card>
+
+      <Dialog
+        open={confirmingDisable != null}
+        onClose={() => setConfirmingDisable(null)}
+        title="スタッフを無効化しますか？"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setConfirmingDisable(null)}>
+              キャンセル
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                if (confirmingDisable) run(() => setStaffActiveAction(confirmingDisable.id, false));
+                setConfirmingDisable(null);
+              }}
+            >
+              無効化する
+            </Button>
+          </>
+        }
+      >
+        {confirmingDisable ? (
+          <p>
+            <b>{confirmingDisable.displayName}</b> を無効化します。ログイン・清掃の割当対象から
+            外れます（履歴は残り、後から再度有効化できます）。
+          </p>
+        ) : null}
+      </Dialog>
     </div>
   );
 }
