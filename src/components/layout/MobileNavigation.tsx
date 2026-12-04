@@ -25,7 +25,7 @@ export function MobileMenuOverlay({
 }) {
   if (!open) return null;
   return (
-    <nav className="grid grid-cols-2 gap-1 border-t border-slate-100 px-3 py-2 lg:hidden">
+    <nav className="grid grid-cols-2 gap-1 border-t border-slate-100 px-3 py-2 md:hidden">
       {items.map((item) => {
         const Icon = item.icon;
         const active = isActive(item.href);
@@ -59,7 +59,7 @@ export function MobileBottomTabs({
   if (tabs.length === 0) return null;
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((item) => {

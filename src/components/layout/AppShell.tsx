@@ -37,7 +37,7 @@ export function AppShell({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="tap rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="tap rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
               aria-label="メニュー"
               onClick={() => setMenuOpen((v) => !v)}
             >
@@ -83,7 +83,7 @@ export function AppShell({
 
       <div className="mx-auto flex max-w-6xl">
         <Sidebar groups={groups} isActive={isActive} />
-        <main className="min-w-0 flex-1 px-3 py-4 pb-24 lg:px-6 lg:py-6 lg:pb-6">{children}</main>
+        <main className="min-w-0 flex-1 px-3 py-4 pb-24 md:px-6 md:py-6 md:pb-6">{children}</main>
       </div>
 
       <MobileBottomTabs tabs={tabs} isActive={isActive} />

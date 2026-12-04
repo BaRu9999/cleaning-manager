@@ -9,7 +9,7 @@ const GROUP_LABELS: Record<NavGroup, string> = {
   reports: "分析・レポート",
 };
 
-/** PC用の常設左サイドバー。`lg:`以上でのみ表示（モバイルは MobileNavigation が担当）。 */
+/** PC・タブレット用の常設左サイドバー。`md:`（768px）以上で表示（それ未満は MobileNavigation が担当）。 */
 export function Sidebar({
   groups,
   isActive,
@@ -18,7 +18,7 @@ export function Sidebar({
   isActive: (href: string) => boolean;
 }) {
   return (
-    <nav className="hidden w-56 shrink-0 flex-col gap-4 border-r border-slate-200 bg-white px-3 py-4 lg:flex">
+    <nav className="hidden w-56 shrink-0 flex-col gap-4 border-r border-slate-200 bg-white px-3 py-4 md:flex">
       {groups.map(({ group, items }) => (
         <div key={group}>
           {GROUP_LABELS[group] ? (
