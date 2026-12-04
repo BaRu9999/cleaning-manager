@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "seed": "tsx scripts/seed.ts",
     "seed:production-cleaning": "tsx scripts/seed-production-cleaning.ts",
-    "set-admin": "tsx scripts/set-admin.ts"
+    "set-admin": "tsx scripts/set-admin.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
@@ -32,6 +33,7 @@
     "zod": "4.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.56.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.2.18",
