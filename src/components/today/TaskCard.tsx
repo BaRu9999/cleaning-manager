@@ -3,9 +3,9 @@
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Camera, Check, ChevronRight, Play } from "lucide-react";
 import {
   PHOTO_REQUIREMENT_LABELS,
-  TASK_STATUS_LABELS,
   type PhotoRequirement,
   type Priority,
   type TaskStatus,
@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
+import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
   startTaskAction,
@@ -67,11 +68,25 @@ export function TaskCard({ task }: { task: TaskCardData }) {
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("done");
+      // completeTaskAction は pending/overdue からでも直接 done にできる
+      // （サーバー側に in_progress 経由の必須条件は無い）ため、
+      // 「開始」を経由せず1タップで完了できる。
       const res = await completeTaskAction(task.id, {});
       if (!res.ok) setError(res.error);
       else router.refresh();
     });
   }
+
+  const canQuickComplete =
+    (optimisticStatus === "pending" ||
+      optimisticStatus === "overdue" ||
+      optimisticStatus === "in_progress") &&
+    !needsDetailToComplete;
+  const needsPhotoLink =
+    (optimisticStatus === "pending" ||
+      optimisticStatus === "overdue" ||
+      optimisticStatus === "in_progress") &&
+    needsDetailToComplete;
 
   return (
     <div className={cn("rounded-xl border p-3 shadow-sm", STATUS_CARD_CLASS[optimisticStatus])}>
@@ -79,21 +94,9 @@ export function TaskCard({ task }: { task: TaskCardData }) {
         <Link href={`/today/${task.id}`} className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-base font-bold text-slate-900">{task.masterName}</span>
-            {task.priority === "high" ? (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">
-                優先
-              </span>
-            ) : null}
-            {task.originTaskId ? (
-              <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-700">
-                前日から繰越
-              </span>
-            ) : null}
-            {task.fulfilledByTaskId ? (
-              <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-bold text-violet-700">
-                前倒し消化済み
-              </span>
-            ) : null}
+            {task.priority === "high" ? <Badge tone="high">優先</Badge> : null}
+            {task.originTaskId ? <Badge tone="info">前日から繰越</Badge> : null}
+            {task.fulfilledByTaskId ? <Badge tone="info">前倒し消化済み</Badge> : null}
           </div>
           <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-600">
             <span>
@@ -112,58 +115,52 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           </div>
         </Link>
 
-        <div className="flex w-24 shrink-0 flex-col items-end gap-1.5">
-          <span
-            className={cn(
-              "rounded-md px-2 py-0.5 text-[11px] font-bold",
-              optimisticStatus === "done" && "bg-emerald-200 text-emerald-900",
-              optimisticStatus === "in_progress" && "bg-sky-200 text-sky-900",
-              optimisticStatus === "overdue" && "bg-red-200 text-red-900",
-              optimisticStatus === "pending" && "bg-slate-200 text-slate-700",
-              optimisticStatus === "skipped" && "bg-slate-200 text-slate-500",
-            )}
-          >
-            {TASK_STATUS_LABELS[optimisticStatus]}
-          </span>
+        <div className="flex w-28 shrink-0 flex-col items-end gap-1">
+          <StatusBadge status={optimisticStatus} />
 
-          {(optimisticStatus === "pending" || optimisticStatus === "overdue") && (
+          {canQuickComplete ? (
+            <button
+              type="button"
+              onClick={completeQuick}
+              disabled={pending}
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" aria-hidden />
+              完了する
+            </button>
+          ) : null}
+
+          {needsPhotoLink ? (
+            <Link
+              href={`/today/${task.id}`}
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-center text-sm font-bold text-white"
+            >
+              <Camera className="h-4 w-4" aria-hidden />
+              写真を追加
+            </Link>
+          ) : null}
+
+          {optimisticStatus === "pending" || optimisticStatus === "overdue" ? (
             <button
               type="button"
               onClick={start}
               disabled={pending}
-              className="tap w-full rounded-lg bg-slate-900 py-2 text-sm font-bold text-white disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-1 rounded-lg py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
             >
-              清掃開始
+              <Play className="h-3 w-3" aria-hidden />
+              開始のみ記録
             </button>
-          )}
+          ) : null}
 
-          {optimisticStatus === "in_progress" &&
-            (needsDetailToComplete ? (
-              <Link
-                href={`/today/${task.id}`}
-                className="tap w-full rounded-lg bg-emerald-600 py-2 text-center text-sm font-bold text-white"
-              >
-                写真を追加
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={completeQuick}
-                disabled={pending}
-                className="tap w-full rounded-lg bg-emerald-600 py-2 text-sm font-bold text-white disabled:opacity-50"
-              >
-                完了する
-              </button>
-            ))}
-
-          {(optimisticStatus === "done" || optimisticStatus === "skipped") && (
+          {optimisticStatus === "done" || optimisticStatus === "skipped" ? (
             <Link
               href={`/today/${task.id}`}
-              className="tap w-full rounded-lg border border-slate-300 py-1.5 text-center text-xs font-bold text-slate-600"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-slate-300 py-1.5 text-center text-xs font-bold text-slate-600"
             >
               詳細
+              <ChevronRight className="h-3 w-3" aria-hidden />
             </Link>
-          )}
+          ) : null}
         </div>
       </div>
       {error ? (
