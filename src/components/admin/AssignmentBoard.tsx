@@ -2,7 +2,9 @@
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Lock, Unlock, Wand2 } from "lucide-react";
 import { PRIORITY_LABELS, type Priority, type TaskStatus } from "@/config/constants";
+import { cn } from "@/lib/cn";
 import { formatWorkload, getWorkloadRank } from "@/lib/cleaning/workload";
 import {
   runAutoAssignAction,
@@ -123,6 +125,7 @@ export function AssignmentBoard({
         subtitle="推定作業時間が均等になるよう自動配分します。手動で変更した担当は固定され、再割当しても保持されます。"
         action={
           <Button size="sm" onClick={autoAssign} disabled={pending}>
+            <Wand2 className="h-3.5 w-3.5" aria-hidden />
             {pending ? "割当中…" : "本日の清掃を自動割当"}
           </Button>
         }
@@ -189,13 +192,18 @@ export function AssignmentBoard({
                         title={t.assignmentLocked ? "固定解除" : "固定する"}
                         onClick={() => toggleLock(t.id, !t.assignmentLocked)}
                         disabled={pending}
-                        className={
+                        className={cn(
+                          "tap flex items-center rounded-md border px-2 py-1 text-xs",
                           t.assignmentLocked
-                            ? "tap rounded-md border border-slate-900 bg-slate-900 px-2 py-1 text-xs text-white"
-                            : "tap rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-500"
-                        }
+                            ? "border-slate-900 bg-slate-900 text-white"
+                            : "border-slate-300 bg-white text-slate-500",
+                        )}
                       >
-                        🔒
+                        {t.assignmentLocked ? (
+                          <Lock className="h-3.5 w-3.5" aria-hidden />
+                        ) : (
+                          <Unlock className="h-3.5 w-3.5" aria-hidden />
+                        )}
                       </button>
                     </div>
                   </li>

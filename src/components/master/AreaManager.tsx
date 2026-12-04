@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Plus, Trash2 } from "lucide-react";
 import {
   deleteAreaAction,
   deleteCategoryAction,
@@ -75,6 +76,7 @@ export function AreaManager({
                 })
               }
             >
+              <Plus className="h-4 w-4" aria-hidden />
               追加
             </Button>
           </div>
@@ -102,8 +104,9 @@ export function AreaManager({
                     if (confirm(`カテゴリー「${c.name}」を削除しますか？`))
                       run(() => deleteCategoryAction(c.id));
                   }}
-                  className="tap rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600"
+                  className="tap flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600"
                 >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   削除
                 </button>
               </div>
@@ -144,8 +147,9 @@ export function AreaManager({
                         if (confirm(`「${a.name}」を削除しますか？`))
                           run(() => deleteAreaAction(a.id));
                       }}
-                      className="tap rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-600"
+                      className="tap flex items-center gap-1 rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-600"
                     >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       削除
                     </button>
                   </li>
@@ -172,6 +176,7 @@ export function AreaManager({
                     })
                   }
                 >
+                  <Plus className="h-4 w-4" aria-hidden />
                   追加
                 </Button>
               </div>
