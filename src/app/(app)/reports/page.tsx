@@ -92,7 +92,7 @@ export default async function ReportsPage({
               翌週 →
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="予定" value={weekStats.planned} />
             <Stat label="完了" value={weekStats.done} />
             <Stat label="未実施" value={weekStats.missed} tone={weekStats.missed > 0 ? "warning" : "neutral"} />
@@ -158,7 +158,7 @@ export default async function ReportsPage({
               翌月 →
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="予定" value={monthStats.planned} />
             <Stat label="完了" value={monthStats.done} />
             <Stat label="未実施" value={monthStats.missed} tone={monthStats.missed > 0 ? "warning" : "neutral"} />
