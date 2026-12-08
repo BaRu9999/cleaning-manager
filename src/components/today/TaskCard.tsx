@@ -58,9 +58,15 @@ export function TaskCard({ task }: { task: TaskCardData }) {
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
-      const res = await startTaskAction(task.id);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await startTaskAction(task.id);
+        if (!res.ok) setError(res.error);
+        else router.refresh();
+      } catch {
+        // Server Action呼び出し自体の通信失敗（try/catchが無いとエラーバウンダリに
+        // 画面ごと置き換わってしまうため、ここで捕まえてロールバックする）
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
@@ -71,9 +77,13 @@ export function TaskCard({ task }: { task: TaskCardData }) {
       // completeTaskAction は pending/overdue からでも直接 done にできる
       // （サーバー側に in_progress 経由の必須条件は無い）ため、
       // 「開始」を経由せず1タップで完了できる。
-      const res = await completeTaskAction(task.id, {});
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await completeTaskAction(task.id, {});
+        if (!res.ok) setError(res.error);
+        else router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 

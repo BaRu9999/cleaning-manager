@@ -153,9 +153,13 @@ export function CompleteForm({
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
-      const res = await startTaskAction(taskId);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await startTaskAction(taskId);
+        if (!res.ok) setError(res.error);
+        else router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
@@ -166,14 +170,18 @@ export function CompleteForm({
       return;
     }
     startTransition(async () => {
-      const res = await completeTaskAction(taskId, {
-        comment: comment.trim() || undefined,
-        actualMinutes: minutes ? Number(minutes) : null,
-      });
-      if (!res.ok) setError(res.error);
-      else {
-        router.push("/today");
-        router.refresh();
+      try {
+        const res = await completeTaskAction(taskId, {
+          comment: comment.trim() || undefined,
+          actualMinutes: minutes ? Number(minutes) : null,
+        });
+        if (!res.ok) setError(res.error);
+        else {
+          router.push("/today");
+          router.refresh();
+        }
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
   }
