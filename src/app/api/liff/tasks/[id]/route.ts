@@ -12,6 +12,9 @@ import { liffErrorResponse } from "@/lib/liff/respond";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** 他スタッフ・他デバイスが先に処理していた場合に表示する共通メッセージ（task-actions.ts と同一文言） */
+const CONFLICT_MESSAGE = "他のスタッフによってすでに処理されています。最新の状態を確認してください。";
+
 const schema = z.object({
   action: z.enum(["start", "complete"]),
   comment: z.string().trim().max(2000).optional(),
@@ -52,21 +55,40 @@ export async function POST(
       if (t.status === "done") {
         return NextResponse.json({ ok: false, error: "すでに完了しています" }, { status: 409 });
       }
-      if (t.status !== "in_progress") {
-        await admin
-          .from("cleaning_tasks")
-          .update({ status: "in_progress", started_at: nowIso, started_by: staff.staffId })
-          .eq("id", id);
-        await admin.from("cleaning_logs").insert({
-          task_id: id,
-          master_id: t.master_id,
-          master_name: t.master_name,
-          task_date: t.task_date,
-          action: "start",
-          status_after: "in_progress",
-          actor_id: staff.staffId,
-        });
+      if (t.status === "in_progress") {
+        return NextResponse.json({ ok: true, status: "in_progress" });
       }
+      // 同時打刻対策: WHERE に状態条件を含め、実際に更新できた行があるかを確認する
+      const { data: startedRow, error: startError } = await admin
+        .from("cleaning_tasks")
+        .update({ status: "in_progress", started_at: nowIso, started_by: staff.staffId })
+        .eq("id", id)
+        .in("status", ["pending", "overdue"])
+        .select("id")
+        .maybeSingle();
+      if (startError) throw startError;
+      if (!startedRow) {
+        const { data: latest } = await admin
+          .from("cleaning_tasks")
+          .select("status")
+          .eq("id", id)
+          .maybeSingle();
+        const latestStatus = (latest as Record<string, unknown> | null)?.status;
+        if (latestStatus === "done") {
+          return NextResponse.json({ ok: false, error: "すでに完了しています" }, { status: 409 });
+        }
+        // 他デバイスが先に開始済み（in_progress）等。現在状態をそのまま返す
+        return NextResponse.json({ ok: true, status: String(latestStatus ?? "in_progress") });
+      }
+      await admin.from("cleaning_logs").insert({
+        task_id: id,
+        master_id: t.master_id,
+        master_name: t.master_name,
+        task_date: t.task_date,
+        action: "start",
+        status_after: "in_progress",
+        actor_id: staff.staffId,
+      });
       return NextResponse.json({ ok: true, status: "in_progress" });
     }
 
@@ -87,7 +109,8 @@ export async function POST(
       }
     }
 
-    await admin
+    // 同時打刻対策: WHERE に状態条件を含め、実際に更新できた行があるかを確認する
+    const { data: completedRow, error: completeError } = await admin
       .from("cleaning_tasks")
       .update({
         status: "done",
@@ -97,7 +120,14 @@ export async function POST(
         actual_minutes: parsed.data.actualMinutes ?? null,
         was_overdue: t.was_overdue === true || t.status === "overdue",
       })
-      .eq("id", id);
+      .eq("id", id)
+      .in("status", ["pending", "overdue", "in_progress"])
+      .select("id")
+      .maybeSingle();
+    if (completeError) throw completeError;
+    if (!completedRow) {
+      return NextResponse.json({ ok: false, error: CONFLICT_MESSAGE }, { status: 409 });
+    }
     await admin.from("cleaning_logs").insert({
       task_id: id,
       master_id: t.master_id,

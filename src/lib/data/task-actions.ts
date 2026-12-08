@@ -52,6 +52,39 @@ async function loadTask(supabase: DB, id: string): Promise<TaskRow | null> {
   return (data as TaskRow | null) ?? null;
 }
 
+/** 他スタッフが先に処理していた場合に表示する共通メッセージ */
+const CONFLICT_MESSAGE = "他のスタッフによってすでに処理されています。最新の状態を確認してください。";
+
+/**
+ * 状態条件付きの更新（楽観的ロック）。
+ * `eq("id", ...).in("status", allowedStatuses)` を1回のSQL文に含めることで、
+ * 「読み込み→判定→更新」の間に他の操作が割り込んでも、DB側が原子的に判定する
+ * （Postgresの行ロックにより、先に commit した側だけが対象行にマッチする）。
+ * 事前の読み込み結果（loadTask）だけで判定して無条件に更新する従来の方式は、
+ * ほぼ同時刻の2操作がどちらも「まだ pending に見える」状態で更新してしまう
+ * 競合を防げなかった。
+ *
+ * 戻り値が null の場合は「対象行が allowedStatuses のどれにも一致しなかった」
+ * ことを意味する（他の操作が先に成立した、またはタスクが削除された等）。
+ * この場合はログ登録や付随処理を一切行わず、呼び出し側は CONFLICT_MESSAGE を返すこと。
+ */
+async function updateTaskIfStatusIn(
+  supabase: DB,
+  taskId: string,
+  allowedStatuses: string[],
+  patch: Record<string, unknown>,
+): Promise<TaskRow | null> {
+  const { data, error } = await supabase
+    .from("cleaning_tasks")
+    .update(patch)
+    .eq("id", taskId)
+    .in("status", allowedStatuses)
+    .select(TASK_ROW_SELECT)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as TaskRow | null) ?? null;
+}
+
 async function writeLog(
   supabase: DB,
   task: TaskRow,
@@ -93,15 +126,16 @@ export async function startTaskAction(taskId: string): Promise<ActionResult> {
     if (task.status === "skipped") return fail("スキップ済みです");
     if (task.status === "in_progress") return ok(); // 冪等
 
-    const { error } = await supabase
-      .from("cleaning_tasks")
-      .update({
-        status: "in_progress",
-        started_at: new Date().toISOString(),
-        started_by: me.id,
-      })
-      .eq("id", taskId);
-    if (error) return fail(error.message);
+    const updated = await updateTaskIfStatusIn(supabase, taskId, ["pending", "overdue"], {
+      status: "in_progress",
+      started_at: new Date().toISOString(),
+      started_by: me.id,
+    });
+    if (!updated) {
+      // 事前チェック後、更新直前に他の操作（完了・スキップ・開始）が先に成立した
+      revalidateTaskViews(taskId);
+      return fail(CONFLICT_MESSAGE);
+    }
     await writeLog(supabase, task, "start", "in_progress", me.id);
     revalidateTaskViews(taskId);
     return ok();
@@ -144,18 +178,25 @@ export async function completeTaskAction(
     }
 
     const completedAt = new Date().toISOString();
-    const { error } = await supabase
-      .from("cleaning_tasks")
-      .update({
+    const updated = await updateTaskIfStatusIn(
+      supabase,
+      taskId,
+      ["pending", "overdue", "in_progress"],
+      {
         status: "done",
         completed_at: completedAt,
         completed_by: me.id,
         comment: parsed.data.comment || null,
         actual_minutes: parsed.data.actualMinutes ?? null,
         was_overdue: task.was_overdue || task.status === "overdue",
-      })
-      .eq("id", taskId);
-    if (error) return fail(error.message);
+      },
+    );
+    if (!updated) {
+      // 写真チェックとこの更新の間に他のスタッフが先に完了・スキップ・再開していた。
+      // ここでログ登録・繰越処理を行わないことで、完了記録とログの二重登録を防ぐ。
+      revalidateTaskViews(taskId);
+      return fail(CONFLICT_MESSAGE);
+    }
     await writeLog(supabase, task, "complete", "done", me.id, {
       comment: parsed.data.comment || null,
       actualMinutes: parsed.data.actualMinutes ?? null,
@@ -225,11 +266,16 @@ export async function skipTaskAction(
     const reasonLabel = SKIP_REASON_CODES.includes(reasonCode) ? reasonCode : "other";
     const fullReason = note ? `${reasonLabel}: ${note}` : reasonLabel;
 
-    const { error } = await supabase
-      .from("cleaning_tasks")
-      .update({ status: "skipped", skip_reason: fullReason, skip_reason_code: reasonCode })
-      .eq("id", taskId);
-    if (error) return fail(error.message);
+    const updated = await updateTaskIfStatusIn(
+      supabase,
+      taskId,
+      ["pending", "overdue", "in_progress"],
+      { status: "skipped", skip_reason: fullReason, skip_reason_code: reasonCode },
+    );
+    if (!updated) {
+      revalidateTaskViews(taskId);
+      return fail(CONFLICT_MESSAGE);
+    }
     await writeLog(supabase, task, "skip", "skipped", me.id, { comment: fullReason });
 
     let carriedOver = false;
@@ -287,16 +333,18 @@ export async function reopenTaskAction(taskId: string): Promise<ActionResult> {
     if (task.status === "pending") return ok();
 
     const wasDone = task.status === "done";
-    const { error } = await supabase
-      .from("cleaning_tasks")
-      .update({
-        status: "pending",
-        completed_at: null,
-        completed_by: null,
-        skip_reason: null,
-      })
-      .eq("id", taskId);
-    if (error) return fail(error.message);
+    const updated = await updateTaskIfStatusIn(supabase, taskId, ["done", "skipped"], {
+      status: "pending",
+      completed_at: null,
+      completed_by: null,
+      skip_reason: null,
+    });
+    if (!updated) {
+      // 事前チェック後、再開前に別の操作で状態が変わっていた
+      // （例: 管理者Aが完了取消を押す間に管理者Bも同じ操作をした等）
+      revalidateTaskViews(taskId);
+      return fail(CONFLICT_MESSAGE);
+    }
     await writeLog(
       supabase,
       task,
