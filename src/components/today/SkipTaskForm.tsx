@@ -32,16 +32,22 @@ export function SkipTaskForm({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const res = await skipTaskAction(taskId, { reasonCode, note, carryOver });
-      if (!res.ok) {
-        setError(res.error);
-        return;
+      try {
+        const res = await skipTaskAction(taskId, { reasonCode, note, carryOver });
+        if (!res.ok) {
+          setError(res.error);
+          // 競合等で失敗した場合も最新のサーバー状態を取得し直す。入力内容は残す。
+          router.refresh();
+          return;
+        }
+        if (res.data.carriedOver) setInfo("実施不可として記録し、翌日へ繰り越しました。");
+        else if (res.data.note) setInfo(res.data.note);
+        else setInfo("実施不可として記録しました。");
+        router.refresh();
+        onDone?.();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
-      if (res.data.carriedOver) setInfo("実施不可として記録し、翌日へ繰り越しました。");
-      else if (res.data.note) setInfo(res.data.note);
-      else setInfo("実施不可として記録しました。");
-      router.refresh();
-      onDone?.();
     });
   }
 

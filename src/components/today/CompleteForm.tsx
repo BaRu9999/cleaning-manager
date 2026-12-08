@@ -156,7 +156,8 @@ export function CompleteForm({
       try {
         const res = await startTaskAction(taskId);
         if (!res.ok) setError(res.error);
-        else router.refresh();
+        // 失敗時も含め最新のサーバー状態を取得（競合時に楽観的状態を正しい値へ戻す）
+        router.refresh();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
@@ -175,8 +176,12 @@ export function CompleteForm({
           comment: comment.trim() || undefined,
           actualMinutes: minutes ? Number(minutes) : null,
         });
-        if (!res.ok) setError(res.error);
-        else {
+        if (!res.ok) {
+          setError(res.error);
+          // 競合等で失敗した場合も最新のサーバー状態（status/写真/コメント等）を
+          // 取得し直す。入力したコメント・分数はstateに残るため消えない。
+          router.refresh();
+        } else {
           router.push("/today");
           router.refresh();
         }

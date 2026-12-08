@@ -24,9 +24,14 @@ export function AdminTaskControls({
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
     startTransition(async () => {
-      const res = await fn();
-      if (!res.ok) setError(res.error ?? "エラー");
-      else router.refresh();
+      try {
+        const res = await fn();
+        if (!res.ok) setError(res.error ?? "エラー");
+        // 失敗時（競合含む）も最新のサーバー状態を取得し直す
+        router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   };
 
