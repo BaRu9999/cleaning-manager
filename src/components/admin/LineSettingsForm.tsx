@@ -137,36 +137,59 @@ export function LineSettingsForm({
 
         <div>
           <p className="mb-2 text-sm font-bold text-slate-700">役職ごとの通知 ON / OFF</p>
-          <div className="scroll-x">
-            <table className="w-full min-w-[560px] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-xs text-slate-500">
-                  <th className="p-2">役職</th>
-                  {LINE_NOTIFY_TYPES.map((t) => (
-                    <th key={t} className="p-2 text-center font-bold">
-                      {LINE_NOTIFY_TYPE_LABELS[t]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {JOB_TITLES.map((job) => (
-                  <tr key={job} className="border-t border-slate-100">
-                    <td className="p-2 font-bold text-slate-700">{JOB_TITLE_LABELS[job]}</td>
+
+          {/* sm:以上は表（列が多いため横並びが読みやすい） */}
+          <div className="hidden sm:block">
+            <div className="scroll-x">
+              <table className="w-full min-w-[560px] border-collapse text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-slate-500">
+                    <th className="p-2">役職</th>
                     {LINE_NOTIFY_TYPES.map((t) => (
-                      <td key={t} className="p-2 text-center">
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5 rounded border-slate-300"
-                          checked={prefs[job][t]}
-                          onChange={() => toggle(job, t)}
-                        />
-                      </td>
+                      <th key={t} className="p-2 text-center font-bold">
+                        {LINE_NOTIFY_TYPE_LABELS[t]}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {JOB_TITLES.map((job) => (
+                    <tr key={job} className="border-t border-slate-100">
+                      <td className="p-2 font-bold text-slate-700">{JOB_TITLE_LABELS[job]}</td>
+                      {LINE_NOTIFY_TYPES.map((t) => (
+                        <td key={t} className="p-2 text-center">
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5 rounded border-slate-300"
+                            checked={prefs[job][t]}
+                            onChange={() => toggle(job, t)}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* sm:未満は役職ごとのカード＋チェックリストに転置（横方向の文字切れを避ける） */}
+          <div className="space-y-2 sm:hidden">
+            {JOB_TITLES.map((job) => (
+              <div key={job} className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="mb-2 text-sm font-bold text-slate-800">{JOB_TITLE_LABELS[job]}</p>
+                <div className="space-y-1.5">
+                  {LINE_NOTIFY_TYPES.map((t) => (
+                    <Checkbox
+                      key={t}
+                      checked={prefs[job][t]}
+                      onChange={() => toggle(job, t)}
+                      label={LINE_NOTIFY_TYPE_LABELS[t]}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
           <ul className="mt-2 space-y-0.5 text-xs text-slate-400">
             <li>朝の清掃予定: 一般スタッフ=自分の担当だけ / リーダー・店長=全体スケジュール（担当・期限・状態）</li>
