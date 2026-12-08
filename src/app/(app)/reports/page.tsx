@@ -175,7 +175,7 @@ export default async function ReportsPage({
             month={monthParam}
             tasks={monthTasks}
             today={today}
-            dateHref={(date) => `/reports/${date}`}
+            basePath="/reports"
           />
         </CardBody>
       </Card>

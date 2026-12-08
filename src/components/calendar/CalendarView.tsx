@@ -17,12 +17,13 @@ export function CalendarView({
   month,
   tasks,
   today,
-  dateHref,
+  basePath,
 }: {
   month: string;
   tasks: StatTask[];
   today: string;
-  dateHref: (date: string) => string;
+  /** 日付セルのリンク先プレフィックス（例: "/admin/calendar"） */
+  basePath: string;
 }) {
   const [view, setView] = useState<"calendar" | "list">("calendar");
 
@@ -33,9 +34,9 @@ export function CalendarView({
         <ToggleButton active={view === "list"} onClick={() => setView("list")} icon={List} label="一覧" />
       </div>
       {view === "calendar" ? (
-        <MonthCalendarGrid month={month} tasks={tasks} today={today} dateHref={dateHref} />
+        <MonthCalendarGrid month={month} tasks={tasks} today={today} basePath={basePath} />
       ) : (
-        <DayList month={month} tasks={tasks} today={today} dateHref={dateHref} />
+        <DayList month={month} tasks={tasks} today={today} basePath={basePath} />
       )}
     </div>
   );
@@ -71,12 +72,12 @@ function DayList({
   month,
   tasks,
   today,
-  dateHref,
+  basePath,
 }: {
   month: string;
   tasks: StatTask[];
   today: string;
-  dateHref: (date: string) => string;
+  basePath: string;
 }) {
   const byDate = new Map<string, StatTask[]>();
   for (const t of tasks) {
@@ -95,7 +96,7 @@ function DayList({
         return (
           <li key={date}>
             <Link
-              href={dateHref(date)}
+              href={`${basePath}/${date}`}
               className={cn(
                 "flex items-center justify-between gap-2 rounded-lg border bg-white p-2.5 text-sm",
                 isToday ? "border-slate-900" : "border-slate-200",

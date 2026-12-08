@@ -56,7 +56,7 @@ export default async function CalendarPage({
         month={month}
         tasks={tasks}
         today={today}
-        dateHref={(date) => `/admin/calendar/${date}`}
+        basePath="/admin/calendar"
       />
 
       <p className="text-xs text-slate-400">
