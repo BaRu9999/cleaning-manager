@@ -35,6 +35,7 @@ yarn-error.log*
 
 # playwright
 /e2e/screenshots
+/e2e/.auth
 /playwright-report
 /test-results
 
