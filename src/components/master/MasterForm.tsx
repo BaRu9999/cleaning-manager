@@ -308,7 +308,7 @@ export function MasterForm({
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
 
-      <div className="sticky bottom-16 z-10 flex gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur lg:bottom-0">
+      <div className="sticky bottom-16 z-10 flex gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur md:bottom-0">
         <Button
           variant="secondary"
           onClick={() => router.push("/admin/master")}
