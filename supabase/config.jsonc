@@ -200,7 +200,11 @@
     // Path to JWT signing key. DO NOT commit your signing keys file to git.
     // "signing_keys_path": "./signing_keys.json",
     // If disabled, the refresh token will never expire.
-    "enable_refresh_token_rotation": true,
+    // E2Eテストでは Playwright storageState に保存した固定トークンを複数テストで
+    // 再利用するため、ローテーション有効だと最初の1回の自動リフレッシュで
+    // 古いトークンが失効し、以降のテストがログイン画面に弾かれてしまう。
+    // ローカルテスト専用の設定で、本番Supabaseには一切影響しない。
+    "enable_refresh_token_rotation": false,
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,

@@ -70,10 +70,21 @@ test.describe("管理者の実務操作", () => {
     expect(href).toContain("/api/reports/weekly");
   });
 
-  test("ログアウトできる", async ({ page }) => {
-    await page.goto("/today");
+  test("ログアウトできる", async ({ browser }) => {
+    // ログアウトはSupabase側のリフレッシュトークンを失効させ、共有storageState
+    // （admin.json）を使う他のテストに影響してしまうため、このテストだけは
+    // 独立したコンテキストでログインしてから検証する
+    const freshContext = await browser.newContext();
+    const page = await freshContext.newPage();
+    await page.goto("/login");
+    await page.getByLabel("メールアドレス").fill("test-admin@cleaningmanager.local");
+    await page.getByLabel("パスワード").fill("TestPass123!");
+    await page.getByRole("button", { name: "ログイン" }).click();
+    await page.waitForURL(/\/today/, { timeout: 10_000 });
+
     await page.getByRole("button", { name: "ログアウト" }).click();
     await page.waitForURL(/\/login/, { timeout: 10_000 });
     await expect(page.getByRole("heading", { name: "店舗清掃マネージャー" })).toBeVisible();
+    await freshContext.close();
   });
 });
