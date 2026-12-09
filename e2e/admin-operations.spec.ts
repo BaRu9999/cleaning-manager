@@ -55,7 +55,9 @@ test.describe("管理者の実務操作", () => {
     await page.getByRole("button", { name: "検索" }).click();
     await page.waitForURL(/q=/);
     const resultsList = page.locator("ul.space-y-2").last();
-    await expect(resultsList.getByText("シンクの清掃")).toBeVisible();
+    // 複数日分の履歴が溜まると「シンクの清掃」自体が複数件ヒットし得るため、
+    // 存在確認は1件以上のvisibleで行う（exactに1件である必要はない）
+    await expect(resultsList.getByText("シンクの清掃").first()).toBeVisible();
     // フィルタ（キーワード：シンク）に一致しない項目は結果一覧に出ないこと
     // （絞り込みフィールドのプルダウン選択肢自体は全項目を含むため main 全体ではなく
     // 結果一覧 <ul> だけを対象にする）
@@ -70,21 +72,43 @@ test.describe("管理者の実務操作", () => {
     expect(href).toContain("/api/reports/weekly");
   });
 
-  test("ログアウトできる", async ({ browser }) => {
-    // ログアウトはSupabase側のリフレッシュトークンを失効させ、共有storageState
-    // （admin.json）を使う他のテストに影響してしまうため、このテストだけは
-    // 独立したコンテキストでログインしてから検証する
-    const freshContext = await browser.newContext();
-    const page = await freshContext.newPage();
-    await page.goto("/login");
-    await page.getByLabel("メールアドレス").fill("test-admin@cleaningmanager.local");
-    await page.getByLabel("パスワード").fill("TestPass123!");
-    await page.getByRole("button", { name: "ログイン" }).click();
-    await page.waitForURL(/\/today/, { timeout: 10_000 });
+  test("ログアウトできる", async ({ page, browser }) => {
+    // supabase.auth.signOut() は既定で scope:'global'（そのユーザーの全セッションを失効）
+    // のため、ブラウザコンテキストを分離しただけでは不十分: test-admin@cleaningmanager.local
+    // で再ログインしてログアウトすると、同じアカウントを使う他テストの共有storageState
+    // （admin.json）側のセッションまで道連れで失効してしまう（過去に実際にこれで他の
+    // 管理者系テストが軒並み /login へ飛ばされる形で顕在化した）。
+    // そのため共有アカウントとは無関係な使い捨てアカウントを使う。
+    const email = `test-logout-${Date.now()}@cleaningmanager.local`;
+    const signupContext = await browser.newContext();
+    const signupPage = await signupContext.newPage();
+    await signupPage.goto("/login");
+    await signupPage.getByRole("button", { name: "新規登録" }).click();
+    await signupPage.getByLabel("表示名").fill("ログアウトテスト太郎");
+    await signupPage.getByLabel("メールアドレス").fill(email);
+    await signupPage.getByLabel("パスワード").fill("TestPass123!");
+    await signupPage.getByRole("button", { name: "登録する" }).click();
+    await expect(signupPage.getByText(/登録しました/)).toBeVisible({ timeout: 10_000 });
+    await signupContext.close();
 
-    await page.getByRole("button", { name: "ログアウト" }).click();
-    await page.waitForURL(/\/login/, { timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: "店舗清掃マネージャー" })).toBeVisible();
+    // 承認（admin.jsonの共有セッションを使う。signOutを呼ばない操作なので安全）
+    await page.goto("/admin/staff");
+    const pendingRow = page.locator("li", { hasText: email });
+    await expect(pendingRow).toBeVisible();
+    await pendingRow.getByRole("button", { name: "承認" }).click();
+    await expect(pendingRow).toBeHidden({ timeout: 5000 });
+
+    const freshContext = await browser.newContext();
+    const loginPage = await freshContext.newPage();
+    await loginPage.goto("/login");
+    await loginPage.getByLabel("メールアドレス").fill(email);
+    await loginPage.getByLabel("パスワード").fill("TestPass123!");
+    await loginPage.getByRole("button", { name: "ログイン" }).click();
+    await loginPage.waitForURL(/\/today/, { timeout: 10_000 });
+
+    await loginPage.getByRole("button", { name: "ログアウト" }).click();
+    await loginPage.waitForURL(/\/login/, { timeout: 10_000 });
+    await expect(loginPage.getByRole("heading", { name: "店舗清掃マネージャー" })).toBeVisible();
     await freshContext.close();
   });
 });

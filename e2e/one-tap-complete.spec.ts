@@ -11,6 +11,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 test.describe("1タップ完了機能", () => {
   test.use({ storageState: path.join(__dirname, ".auth", "staff.json") });
 
+  test.beforeEach(({}, testInfo) => {
+    // 各テストが当日の共有タスク（入口ガラスの清掃・「最初の完了するボタン」等）を
+    // 実際に完了させてしまうため、4ビューポート分を並列実行すると最初に実行された
+    // プロジェクトだけが成功し、残りは「ボタンが見つからない」で失敗する
+    // （視覚確認が目的のテストではなく機能検証が目的のため、pcプロジェクトのみで
+    // 実行すれば十分）
+    testInfo.skip(
+      testInfo.project.name !== "pc",
+      "共有の当日タスクを実際に完了させるテストのため、プロジェクト横断の並列実行による自己衝突を避けpcプロジェクトのみで実行する",
+    );
+  });
+
   test("写真不要のタスクを1タップで完了でき、ボタンが完了状態に切り替わる", async ({ page }) => {
     await page.goto("/today");
     const card = page.locator("div.rounded-xl", { hasText: "入口ガラスの清掃" });
