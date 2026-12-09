@@ -157,6 +157,8 @@ function TaskCard({
       const json = await res.json();
       if (!res.ok) {
         setMsg(json.error ?? "失敗しました");
+        // 競合（他端末が先に処理済み等）の可能性があるため最新状態を取得し直す
+        await onChanged();
         return;
       }
       if (action === "complete") {
@@ -167,6 +169,12 @@ function TaskCard({
         setExpand(true);
       }
       await onChanged();
+    } catch (e) {
+      setMsg(
+        e instanceof Error
+          ? e.message
+          : "通信エラーが発生しました。電波の良い場所でもう一度お試しください。",
+      );
     } finally {
       setBusy(false);
     }

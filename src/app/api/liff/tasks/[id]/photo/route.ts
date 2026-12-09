@@ -6,12 +6,11 @@
 import { NextResponse } from "next/server";
 import { requireLiffStaff } from "@/lib/liff/session";
 import { liffErrorResponse } from "@/lib/liff/respond";
-import { PHOTO_BUCKET, MAX_PHOTOS_PER_TASK } from "@/config/constants";
+import { PHOTO_BUCKET, MAX_PHOTOS_PER_TASK, MAX_PHOTO_BYTES } from "@/config/constants";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 8 * 1024 * 1024;
 const EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -56,8 +55,11 @@ export async function POST(
     if (!(file instanceof File)) {
       return NextResponse.json({ ok: false, error: "file がありません" }, { status: 400 });
     }
-    if (file.size > MAX_BYTES) {
-      return NextResponse.json({ ok: false, error: "画像が大きすぎます（8MBまで）" }, { status: 413 });
+    if (file.size > MAX_PHOTO_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: `画像が大きすぎます（${MAX_PHOTO_BYTES / (1024 * 1024)}MBまで）` },
+        { status: 413 },
+      );
     }
     const type = file.type || "image/jpeg";
     const ext = EXT[type] ?? "jpg";
