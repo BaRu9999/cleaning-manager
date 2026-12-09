@@ -89,11 +89,13 @@ export function AssignmentBoard({
     setError(null);
     setMsg(null);
     startTransition(async () => {
-      const res = await runAutoAssignAction(date);
-      if (!res.ok) setError(res.error);
-      else {
-        setMsg(`自動割当: ${res.data.assigned}件 割当（未割当 ${res.data.unassigned}件）`);
+      try {
+        const res = await runAutoAssignAction(date);
+        if (!res.ok) setError(res.error);
+        else setMsg(`自動割当: ${res.data.assigned}件 割当（未割当 ${res.data.unassigned}件）`);
         router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
   }
@@ -103,18 +105,27 @@ export function AssignmentBoard({
     const assigneeName = staffId ? (staffOptions.find((s) => s.id === staffId)?.name ?? null) : null;
     startTransition(async () => {
       applyPatch({ type: "reassign", taskId, assigneeId: staffId || null, assigneeName });
-      const res = await setTaskAssigneeAction(taskId, staffId || null);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await setTaskAssigneeAction(taskId, staffId || null);
+        if (!res.ok) setError(res.error);
+        // 失敗時（競合含む）も最新のサーバー状態を取得し直す（楽観的更新は自動でtasksへ戻る）
+        router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
   function toggleLock(taskId: string, locked: boolean) {
     startTransition(async () => {
       applyPatch({ type: "lock", taskId, locked });
-      const res = await setAssignmentLockAction(taskId, locked);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await setAssignmentLockAction(taskId, locked);
+        if (!res.ok) setError(res.error);
+        router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 

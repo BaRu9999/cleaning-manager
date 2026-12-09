@@ -52,20 +52,30 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
-      const res = await startEquipmentIssueAction(issue.id);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await startEquipmentIssueAction(issue.id);
+        if (!res.ok) setError(res.error);
+        router.refresh();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
   function resolve() {
     setError(null);
     startTransition(async () => {
-      const res = await resolveEquipmentIssueAction(issue.id, note);
-      if (!res.ok) setError(res.error);
-      else {
-        setResolving(false);
-        router.refresh();
+      try {
+        const res = await resolveEquipmentIssueAction(issue.id, note);
+        if (!res.ok) {
+          setError(res.error);
+          router.refresh();
+        } else {
+          setResolving(false);
+          router.refresh();
+        }
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
   }
