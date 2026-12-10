@@ -299,11 +299,10 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
 - **繰越チェーンの自動完了**: 週1回などの低頻度清掃が繰越を何日も重ねた末に完了した場合、
   完了するのは鎖の末端（最新の1件）だけだと、それ以前の繰越元タスクが `overdue` のまま残り、
   完了率・未実施ランキング等で「同じ清掃が複数回未実施」としてダブルカウントされてしまいます。
-  これを防ぐため、タスク完了時（`completeTaskAction`）に `origin_task_id` を遡り
-  （`resolveCarryOverChain()`、`src/lib/cleaning/run-carry-over.ts`）、まだ
-  `done`/`skipped` でない繰越元タスクも同じ完了時刻・完了者でまとめて「完了」扱いにします
-  （既に `done`/`skipped` な祖先に当たった時点で停止）。履歴には
-  `action='complete_via_carry_over'` のログが残ります。手動スキップ時の繰越は対象外です。
+  これを防ぐため、`complete_cleaning_task` RPC（SECURITY DEFINER、`origin_task_id` を遡って
+  同じトランザクション内で祖先もまとめて完了）が主タスクの完了と同時に処理します
+  （既に `skipped` な祖先に当たった時点で停止。`done` な祖先はスキップして先の祖先へ進む）。
+  履歴には `action='complete_via_carry_over'` のログが残ります。詳細は `docs/DESIGN.md` §9-E。
 - 認証: `Authorization: Bearer ${CRON_SECRET}`。未設定・不一致は **401**。認証なしでは実行できません（`?key=<CRON_SECRET>` でも可）。
 - すべて **Asia/Tokyo 基準**で処理します（`src/lib/date/jst.ts`）。
 - 手動テスト:
@@ -347,15 +346,18 @@ npm run set-admin -- you@example.com   # 管理者作成 / 復旧
 
 ---
 
-## 9. 本番デプロイ方法
+## 9. 本番デプロイ方法（新規プロジェクトの初回セットアップ）
 
-1. Supabase 本番プロジェクトで `supabase/migrations/` を番号順に（0001 → 0015）すべて実行。
+1. Supabase 本番プロジェクトで `supabase/migrations/` を番号順に（0001 → 0017）すべて実行。
 2. GitHub に push → Vercel に import。
 3. Vercel の環境変数を設定（`CRON_SECRET` を含む）。
 4. Deploy。
 5. 本番 URL で「新規登録」→ 最初のユーザーが管理者に。必要なら他メンバーを承認。
 6. Slack 通知設定を行い「テスト送信」で確認。
 7. 数分後、または `?key=$CRON_SECRET` を付けて Cron URL を手動で叩き、生成・通知を確認。
+
+**既存の本番環境（今回のようにLINE廃止・RPC化前の旧アプリ・旧DBが既に稼働中）を
+安全に切り替える手順は上記と異なります。`docs/ROLLOUT.md` を参照してください。**
 
 ---
 

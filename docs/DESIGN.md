@@ -278,20 +278,35 @@ Webhook URLを保存した瞬間に他システムの設定まで書き換わっ
   Cronが同日に再実行されても同じ元タスクから二重に繰越を作らない（アプリ側の事前チェックと
   DB制約の二重防御）。担当者は繰り越した後、既存の自動割当（§8）が出勤状況に応じて
   再配分する（担当を引き継いだ人がその日出勤していなければ別の人に回る）。
-- **繰越チェーンの自動完了**（今回追加）: 週1回などの低頻度清掃が `pending`/`overdue` のまま
+- **繰越チェーンの自動完了**: 週1回などの低頻度清掃が `pending`/`overdue` のまま
   自動繰越を何日も重ねた場合、完了するのは鎖の末端（最新の1件）だけで、それ以前の繰越元
   タスクは `overdue` のまま残る。`src/lib/cleaning/stats.ts` の集計（`overallCompletion` /
   `missRanking` 等）は状態列を直接見るだけの純関数のため、これを放置すると
-  「同じ清掃が複数回未実施」としてダブルカウントされてしまう。これを防ぐため、
-  `completeTaskAction`（`task-actions.ts`）がタスクを `done` にした直後、その
-  `origin_task_id` を遡り（`resolveCarryOverChain()`、`run-carry-over.ts`）、まだ
-  `done`/`skipped` でない繰越元タスクも同じ完了時刻・完了者でまとめて `done` にする
-  （`was_overdue=true` も設定）。すでに `done`/`skipped` な祖先に当たった時点で停止（誤って
-  上書きしない）。各段に `cleaning_logs` へ `action='complete_via_carry_over'` を1行追加し、
+  「同じ清掃が複数回未実施」としてダブルカウントされてしまう。
+  **（Phase 6で変更）** 以前は `completeTaskAction` がRPC呼び出し成功後に別トランザクションの
+  TypeScriptループ（`resolveCarryOverChain()`）で祖先を遡っていたが、RPC直接呼び出し（Direct API
+  経由でServer Actionを迂回する操作）では祖先解決がスキップされてしまう、かつ途中失敗時に
+  「ログ登録だけ漏れる」等の不整合が起き得た。現在は `complete_cleaning_task` RPC
+  （`0016_phase6_hardening_additive.sql`）本体に祖先チェーンの歩行・一括完了・ログ登録を統合し、
+  主タスクの完了と同一トランザクションで実行する（RPCの直接呼び出しでも必ず祖先解決される。
+  途中で失敗すれば全体がロールバックされ「一部だけ完了」という中間状態が残らない）。
+  歩行ロジックも同時に修正: 既に `done` の祖先に当たっても**そこで停止せず**、その祖先自身の
+  `origin_task_id` を辿って先へ進む（以前は部分失敗からの再試行時に、既に完了済みの祖先で
+  チェーンが止まってしまい、それより先の祖先が永久に取り残されるバグがあった）。一方、
+  `skipped` の祖先に当たった時点では**停止**し、上書きしない（スタッフ・管理者が明示的に
+  「実施不可」と判断した履歴は後続の完了操作で消さない）。各段に `cleaning_logs` へ
+  `action='complete_via_carry_over'` を1行追加（`was_overdue=true` も設定）、
   「なぜ過去の日付が完了扱いになっているか」を履歴に残す（`LogTimeline` に表示ラベルあり）。
-  `cleaning_logs.action` のCHECK制約を migration `0013` で拡張。
-  手動スキップ時の繰越（`skipTaskAction` の `carryOver`オプション）は対象外（今回の要望は
-  「繰り越して完了した場合」のみのため、スキップで終わったチェーンは変更していない）。
+- **繰越（スキップ側）の再処理キュー**: 「実施不可」フォームで「翌日に繰り越す」を選んだ場合
+  （`skipTaskAction` の `carryOver` オプション）は、`willRecurNaturally` 等の再帰判定が複雑な
+  純TypeScript実装（SQLへの二重実装は追従漏れのリスクが高いため意図的に避けている）のため、
+  繰越タスクの新規作成自体はPL/pgSQL化していない。代わりに `skip_cleaning_task` RPCが
+  同一トランザクションで `cleaning_tasks.carry_over_pending=true` を立て、直後にTypeScript側で
+  繰越タスク作成を試みる（ベストエフォート）。何らかの理由でこのベストエフォート処理が失敗しても、
+  `carry_over_pending=true` が永続化されているため消えない。夜間 `generate-tasks` Cronの
+  `runAutoCarryOver()`（`run-carry-over.ts`）が、前日 `pending`/`overdue` のタスクに加えて
+  `skipped & carry_over_pending=true` のタスクも毎晩スキャンし、未処理分を自動的に再試行する
+  （永続的な再処理キュー。成功したら都度 `carry_over_pending=false` に戻す）。
 
 ## 9-F. 前倒し消化（`src/lib/cleaning/pull-forward.ts`）
 

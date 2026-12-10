@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { assertAdmin, assertAdminOrCleaningLeader, assertMember, ForbiddenError } from "@/lib/auth/guard";
 import { addDays, jstDateString, jstDateTimeToInstant } from "@/lib/date/jst";
 import { resolveDueTime } from "@/lib/cleaning/slots";
-import { carryOverOneTask, resolveCarryOverChain } from "@/lib/cleaning/run-carry-over";
+import { carryOverOneTask } from "@/lib/cleaning/run-carry-over";
 import { getStoreSettings } from "./settings";
 import { SKIP_REASON_CODES, TIME_SLOTS } from "@/config/constants";
 import type { PhotoRequirement, Priority, TimeSlotKey } from "@/lib/types/domain";
@@ -96,37 +96,23 @@ export async function completeTaskAction(
   input: { comment?: string; actualMinutes?: number | null },
 ): Promise<ActionResult> {
   try {
-    const me = await assertMember();
+    await assertMember();
     const parsed = completeSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "入力エラー");
     const supabase = await createClient();
 
-    const { data, error } = await supabase
-      .rpc("complete_cleaning_task", {
-        p_task_id: taskId,
-        p_comment: parsed.data.comment || null,
-        p_actual_minutes: parsed.data.actualMinutes ?? null,
-      })
-      .single();
+    const { error } = await supabase.rpc("complete_cleaning_task", {
+      p_task_id: taskId,
+      p_comment: parsed.data.comment || null,
+      p_actual_minutes: parsed.data.actualMinutes ?? null,
+    });
     revalidateTaskViews(taskId);
     if (error) return fail(error.message);
-    const task = data as TaskRow;
-
-    // 週1回等の低頻度清掃が自動繰越（origin_task_id）を重ねた末に完了した場合、
-    // 繰越元タスクも遡って完了扱いにする（集計でのダブルカウントを防ぐ）。
-    // 完了トランザクション自体は上の RPC で確定済みのため、ここが失敗しても
-    // メインの完了記録は失われない（resolveCarryOverChain は祖先の状態を
-    // 都度チェックしてから更新するため、後から再実行しても安全・冪等）。
-    // RLS 下の一般メンバーの権限では繰越元タスクを直接更新できないため、
-    // 完了という既に承認済みの操作の副作用として admin クライアントで行う。
-    if (task.origin_task_id) {
-      const admin = createAdminClient();
-      await resolveCarryOverChain(admin, {
-        originTaskId: task.origin_task_id,
-        completedAt: task.completed_at ?? new Date().toISOString(),
-        completedById: task.completed_by ?? me.id,
-      });
-    }
+    // 繰越元タスクの遡及完了（origin_task_id チェーンを遡って done にする）は
+    // complete_cleaning_task RPC 内で主タスクの完了と同一トランザクションで実行済み
+    // （Phase 6、0016_phase6_hardening_additive.sql）。RPC を直接呼び出された場合や
+    // 途中で通信が切断された場合でも取り残しが起きないよう、TypeScript 側では
+    // 何もしない。
     return ok();
   } catch (e) {
     return fail(toMessage(e));
@@ -176,6 +162,7 @@ export async function skipTaskAction(
         p_task_id: taskId,
         p_reason_code: reasonCode,
         p_note: note || null,
+        p_carry_over: carryOver,
       })
       .single();
     if (error) {
@@ -187,36 +174,48 @@ export async function skipTaskAction(
     let carriedOver = false;
     let resultNote: string | undefined;
 
+    // carry_over=true は skip_cleaning_task 内で carry_over_pending=true として
+    // スキップと同一トランザクションで確定済み（Phase 6、0016）。ここから下の
+    // 繰越タスク作成は「スキップは成立済み」という前提のベストエフォートの後続処理であり、
+    // 失敗してもスキップ自体の成功は取り消さない。失敗時は carry_over_pending=true が
+    // 残るため、夜間の自動繰越 Cron（runAutoCarryOver）が再試行する。
     if (carryOver) {
-      const nextDate = addDays(task.task_date, 1);
       const admin = createAdminClient();
-      const result = await carryOverOneTask(
-        admin,
-        {
-          id: task.id,
-          masterId: task.master_id,
-          masterName: task.master_name,
-          areaId: task.area_id,
-          areaLabel: task.area_label,
-          categoryId: task.category_id,
-          categoryLabel: task.category_label,
-          timeSlot: task.time_slot as TimeSlotKey,
-          fixedTime: task.fixed_time,
-          dueAt: task.due_at,
-          position: task.position,
-          assigneeId: task.assignee_id,
-          photoRequirement: task.photo_requirement as PhotoRequirement,
-          priority: task.priority as Priority,
-          estimatedMinutes: task.estimated_minutes,
-          notes: task.notes,
-        },
-        nextDate,
-        { actorId: me.id, comment: `前日（${task.task_date}）の実施不可により繰越` },
-      );
-      if (result.skippedNaturalRecur) {
-        resultNote = "翌日も通常予定のため、繰越タスクは作成しませんでした。";
-      } else {
-        carriedOver = result.carried;
+      try {
+        const nextDate = addDays(task.task_date, 1);
+        const result = await carryOverOneTask(
+          admin,
+          {
+            id: task.id,
+            masterId: task.master_id,
+            masterName: task.master_name,
+            areaId: task.area_id,
+            areaLabel: task.area_label,
+            categoryId: task.category_id,
+            categoryLabel: task.category_label,
+            timeSlot: task.time_slot as TimeSlotKey,
+            fixedTime: task.fixed_time,
+            dueAt: task.due_at,
+            position: task.position,
+            assigneeId: task.assignee_id,
+            photoRequirement: task.photo_requirement as PhotoRequirement,
+            priority: task.priority as Priority,
+            estimatedMinutes: task.estimated_minutes,
+            notes: task.notes,
+          },
+          nextDate,
+          { actorId: me.id, comment: `前日（${task.task_date}）の実施不可により繰越` },
+        );
+        if (result.skippedNaturalRecur) {
+          resultNote = "翌日も通常予定のため、繰越タスクは作成しませんでした。";
+        } else {
+          carriedOver = result.carried;
+        }
+        await admin.from("cleaning_tasks").update({ carry_over_pending: false }).eq("id", task.id);
+      } catch {
+        // 繰越タスクの作成に失敗。スキップ自体は成功しているため失敗として返さず、
+        // carry_over_pending=true のまま次回の自動繰越処理に委ねる。
+        resultNote = "繰越の作成に失敗しました。自動的に再試行されますので、しばらくお待ちください。";
       }
     }
 
