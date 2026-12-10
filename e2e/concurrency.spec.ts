@@ -4,13 +4,22 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ADMIN_STATE = path.join(__dirname, ".auth", "admin.json");
+const STAFF_STATE = path.join(__dirname, ".auth", "staff.json");
 
 /**
- * Phase 4 §1 の同時操作対策（updateTaskIfStatusIn による原子的更新）の回帰テスト。
- * 二つの独立したブラウザコンテキスト（＝二人のスタッフ・二つの端末を模す）が
+ * Phase 4 §1 の同時操作対策（原子的更新）に加え、Phase 5 §8/§10 で
+ * complete_cleaning_task RPC（supabase/migrations/0015_task_rpc_hardening.sql）に
+ * 移行した後の回帰テスト。異なる2名のスタッフ（admin / staff、Phase 5 §11 の
+ * 「同時操作のテストでは異なるスタッフアカウントを使用する」指示に対応）が
  * 同一タスクをほぼ同時に完了させようとした場合、片方のみが成功し、もう片方は
  * 競合として扱われ（完了処理が成立しない）、完了ログも新規に1件しか増えない
  * ことを検証する。
+ *
+ * 【Phase 5 での注意】 complete_cleaning_task は「同一操作者による完了の二重送信
+ * （通信切断後の再送等）」を冪等に成功扱いにする（§10）。このテストが異なる2名の
+ * アカウントを使うのは、この冪等化と「別人による競合」を取り違えないため
+ * （同一アカウントの2タブで検証すると、2回目はRPCが「自分が既に完了済み」と
+ * 判定して冪等成功を返すため、本来検証したい「別人との競合」にならない）。
  *
  * 判定は「成功側のみ /today へ遷移する」という安定した信号（URL）と、完了ログの
  * 件数差分を使う。失敗側に表示されるインラインの競合メッセージは、失敗直後に
@@ -30,7 +39,7 @@ const ADMIN_STATE = path.join(__dirname, ".auth", "admin.json");
  * ビューポートを変える意味も無い）。
  */
 test.describe("同時操作の競合対策", () => {
-  test("2つの独立したセッションが同一タスクを同時に完了しても、片方のみ成功しログは重複しない", async ({
+  test("異なる2名のスタッフが同一タスクを同時に完了しても、片方のみ成功しログは重複しない", async ({
     browser,
   }, testInfo) => {
     test.skip(
@@ -39,7 +48,7 @@ test.describe("同時操作の競合対策", () => {
     );
 
     const contextA = await browser.newContext({ storageState: ADMIN_STATE });
-    const contextB = await browser.newContext({ storageState: ADMIN_STATE });
+    const contextB = await browser.newContext({ storageState: STAFF_STATE });
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
 

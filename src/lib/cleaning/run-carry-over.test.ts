@@ -40,7 +40,7 @@ function makeClient(handlers: Record<string, (() => unknown)[]>) {
         insert: () => builder,
         update: () => builder,
         eq: () => builder,
-        in: () => Promise.resolve(result),
+        in: () => builder,
         single: () => Promise.resolve(result),
         maybeSingle: () => Promise.resolve(result),
         then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
@@ -224,7 +224,7 @@ describe("resolveCarryOverChain", () => {
           },
           error: null,
         }),
-        () => ({ data: null, error: null }), // update t-day2
+        () => ({ data: { id: "t-day2" }, error: null }), // update t-day2
         () => ({
           data: {
             id: "t-day1",
@@ -236,7 +236,7 @@ describe("resolveCarryOverChain", () => {
           },
           error: null,
         }),
-        () => ({ data: null, error: null }), // update t-day1
+        () => ({ data: { id: "t-day1" }, error: null }), // update t-day1
       ],
       cleaning_logs: [() => ({ data: null, error: null }), () => ({ data: null, error: null })],
     });
@@ -266,6 +266,35 @@ describe("resolveCarryOverChain", () => {
           error: null,
         }),
       ],
+    });
+
+    const result = await resolveCarryOverChain(client as never, {
+      originTaskId: "t-day2",
+      completedAt: "2026-11-14T06:00:00.000Z",
+      completedById: "staff-1",
+    });
+
+    expect(result).toEqual({ resolved: 0 });
+    expect(calls.filter((c) => c.table === "cleaning_logs")).toHaveLength(0);
+  });
+
+  it("更新直前に他の操作で状態が変わっていた場合（0件更新）はログを残さず停止する", async () => {
+    const { client, calls } = makeClient({
+      cleaning_tasks: [
+        () => ({
+          data: {
+            id: "t-day2",
+            status: "overdue",
+            origin_task_id: "t-day1",
+            master_id: "m1",
+            master_name: "排水溝清掃",
+            task_date: "2026-11-11",
+          },
+          error: null,
+        }),
+        () => ({ data: null, error: null }), // update t-day2: 他の操作が先に成立し0件更新
+      ],
+      cleaning_logs: [() => ({ data: null, error: null })],
     });
 
     const result = await resolveCarryOverChain(client as never, {

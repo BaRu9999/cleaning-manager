@@ -1,8 +1,10 @@
 /**
  * 「実施不可 → 繰越」の実行本体（1件）と、前日 pending/overdue のまま残ったタスクを
  * まとめて当日へ自動で繰り越す処理。
- * 手動スキップ時（task-actions.ts の skipTaskAction）と日次生成 Cron
- * （generate-tasks、service_role）の両方から呼ぶ。
+ * 手動スキップ・完了時（task-actions.ts の skipTaskAction/completeTaskAction、
+ * いずれも admin クライアントで呼ぶ。本処理は skip/complete という既に承認済みの
+ * 操作の副作用であり、一般メンバーの RLS 権限では繰越元タスクを更新できないため）と、
+ * 日次生成 Cron（generate-tasks、service_role）の両方から呼ぶ。
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -214,7 +216,10 @@ export async function resolveCarryOverChain(
     if (!ancestor) break;
     if (ancestor.status === "done" || ancestor.status === "skipped") break;
 
-    const { error } = await supabase
+    // 読み込み（上の select）から更新までの間に他の操作（Cronのoverdue化・別の完了処理等）が
+    // 先に成立していても上書きしないよう、状態を条件に含めた原子的な更新にする
+    // （task-actions.ts の updateTaskIfStatusIn と同じ考え方）。
+    const { data: updated, error } = await supabase
       .from("cleaning_tasks")
       .update({
         status: "done",
@@ -222,8 +227,11 @@ export async function resolveCarryOverChain(
         completed_by: input.completedById,
         was_overdue: true,
       })
-      .eq("id", ancestor.id);
-    if (error) break;
+      .eq("id", ancestor.id)
+      .in("status", ["pending", "overdue", "in_progress"])
+      .select("id")
+      .maybeSingle();
+    if (error || !updated) break;
 
     await supabase.from("cleaning_logs").insert({
       task_id: ancestor.id,

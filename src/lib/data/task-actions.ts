@@ -3,18 +3,32 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { assertAdmin, assertAdminOrCleaningLeader, assertMember, ForbiddenError } from "@/lib/auth/guard";
 import { addDays, jstDateString, jstDateTimeToInstant } from "@/lib/date/jst";
 import { resolveDueTime } from "@/lib/cleaning/slots";
 import { carryOverOneTask, resolveCarryOverChain } from "@/lib/cleaning/run-carry-over";
 import { getStoreSettings } from "./settings";
 import { SKIP_REASON_CODES, TIME_SLOTS } from "@/config/constants";
-import type { LogAction, PhotoRequirement, Priority, TimeSlotKey } from "@/lib/types/domain";
+import type { PhotoRequirement, Priority, TimeSlotKey } from "@/lib/types/domain";
 import { fail, ok, toMessage, type ActionResult } from "./result";
-import type { SupabaseClient } from "@supabase/supabase-js";
 
-type DB = SupabaseClient;
-
+/**
+ * 開始・完了・スキップ・再開・写真登録・写真削除は、いずれも
+ * `supabase/migrations/0015_task_rpc_hardening.sql` の SECURITY DEFINER RPC を呼ぶ。
+ * cleaning_tasks の直接 UPDATE・cleaning_photos の直接 INSERT/DELETE は
+ * 管理者のみに制限済み（RLS）のため、一般メンバーの操作はこの RPC が唯一の経路になる。
+ *
+ * RPC側では以下を保証する:
+ *   - 実行者（actor_id）・時刻は常に auth.uid() / now() から決定し、クライアントからの
+ *     指定を受け付けない（実行者の偽装・任意の時刻指定を防ぐ）。
+ *   - 対象行を `select ... for update` でロックしてから状態判定するため、
+ *     同じタスクに対する開始・完了・スキップ・再開・写真削除の競合はDB側で直列化される
+ *     （例: 写真必須タスクの完了と、その唯一の写真の削除が同時に来ても結果が壊れない）。
+ *   - 同一操作者による完了の二重送信（通信切断後の再送等）は冪等に成功扱いにする一方、
+ *     別の操作者による競合は明確にエラーとして返す。
+ * 例外発生時のメッセージ（RAISE EXCEPTION の本文）はそのまま fail() の表示文言として使う。
+ */
 interface TaskRow {
   id: string;
   status: string;
@@ -36,74 +50,14 @@ interface TaskRow {
   estimated_minutes: number | null;
   notes: string | null;
   origin_task_id: string | null;
-}
-
-const TASK_ROW_SELECT =
-  "id, status, was_overdue, master_id, master_name, photo_requirement, task_date, " +
-  "assignee_id, area_id, area_label, category_id, category_label, time_slot, fixed_time, " +
-  "due_at, position, priority, estimated_minutes, notes, origin_task_id";
-
-async function loadTask(supabase: DB, id: string): Promise<TaskRow | null> {
-  const { data } = await supabase
-    .from("cleaning_tasks")
-    .select(TASK_ROW_SELECT)
-    .eq("id", id)
-    .maybeSingle();
-  return (data as TaskRow | null) ?? null;
-}
-
-/** 他スタッフが先に処理していた場合に表示する共通メッセージ */
-const CONFLICT_MESSAGE = "他のスタッフによってすでに処理されています。最新の状態を確認してください。";
-
-/**
- * 状態条件付きの更新（楽観的ロック）。
- * `eq("id", ...).in("status", allowedStatuses)` を1回のSQL文に含めることで、
- * 「読み込み→判定→更新」の間に他の操作が割り込んでも、DB側が原子的に判定する
- * （Postgresの行ロックにより、先に commit した側だけが対象行にマッチする）。
- * 事前の読み込み結果（loadTask）だけで判定して無条件に更新する従来の方式は、
- * ほぼ同時刻の2操作がどちらも「まだ pending に見える」状態で更新してしまう
- * 競合を防げなかった。
- *
- * 戻り値が null の場合は「対象行が allowedStatuses のどれにも一致しなかった」
- * ことを意味する（他の操作が先に成立した、またはタスクが削除された等）。
- * この場合はログ登録や付随処理を一切行わず、呼び出し側は CONFLICT_MESSAGE を返すこと。
- */
-async function updateTaskIfStatusIn(
-  supabase: DB,
-  taskId: string,
-  allowedStatuses: string[],
-  patch: Record<string, unknown>,
-): Promise<TaskRow | null> {
-  const { data, error } = await supabase
-    .from("cleaning_tasks")
-    .update(patch)
-    .eq("id", taskId)
-    .in("status", allowedStatuses)
-    .select(TASK_ROW_SELECT)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as TaskRow | null) ?? null;
-}
-
-async function writeLog(
-  supabase: DB,
-  task: TaskRow,
-  action: LogAction,
-  statusAfter: string,
-  actorId: string,
-  extra: { comment?: string | null; actualMinutes?: number | null } = {},
-): Promise<void> {
-  await supabase.from("cleaning_logs").insert({
-    task_id: task.id,
-    master_id: task.master_id,
-    master_name: task.master_name,
-    task_date: task.task_date,
-    action,
-    status_after: statusAfter,
-    actor_id: actorId,
-    comment: extra.comment ?? null,
-    actual_minutes: extra.actualMinutes ?? null,
-  });
+  started_at: string | null;
+  started_by: string | null;
+  completed_at: string | null;
+  completed_by: string | null;
+  comment: string | null;
+  actual_minutes: number | null;
+  skip_reason: string | null;
+  skip_reason_code: string | null;
 }
 
 function revalidateTaskViews(taskId: string) {
@@ -118,26 +72,11 @@ function revalidateTaskViews(taskId: string) {
 // ---------------------------------------------------------------------------
 export async function startTaskAction(taskId: string): Promise<ActionResult> {
   try {
-    const me = await assertMember();
+    await assertMember();
     const supabase = await createClient();
-    const task = await loadTask(supabase, taskId);
-    if (!task) return fail("タスクが見つかりません");
-    if (task.status === "done") return fail("すでに完了しています");
-    if (task.status === "skipped") return fail("スキップ済みです");
-    if (task.status === "in_progress") return ok(); // 冪等
-
-    const updated = await updateTaskIfStatusIn(supabase, taskId, ["pending", "overdue"], {
-      status: "in_progress",
-      started_at: new Date().toISOString(),
-      started_by: me.id,
-    });
-    if (!updated) {
-      // 事前チェック後、更新直前に他の操作（完了・スキップ・開始）が先に成立した
-      revalidateTaskViews(taskId);
-      return fail(CONFLICT_MESSAGE);
-    }
-    await writeLog(supabase, task, "start", "in_progress", me.id);
+    const { error } = await supabase.rpc("start_cleaning_task", { p_task_id: taskId });
     revalidateTaskViews(taskId);
+    if (error) return fail(error.message);
     return ok();
   } catch (e) {
     return fail(toMessage(e));
@@ -161,56 +100,33 @@ export async function completeTaskAction(
     const parsed = completeSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "入力エラー");
     const supabase = await createClient();
-    const task = await loadTask(supabase, taskId);
-    if (!task) return fail("タスクが見つかりません");
-    if (task.status === "done") return fail("すでに完了しています");
-    if (task.status === "skipped") return fail("スキップ済みです。先に再開してください。");
 
-    // 写真必須チェック（サーバー側）
-    if (task.photo_requirement === "required") {
-      const { count } = await supabase
-        .from("cleaning_photos")
-        .select("id", { count: "exact", head: true })
-        .eq("task_id", taskId);
-      if (!count || count < 1) {
-        return fail("この清掃は写真の登録が必須です。写真を1枚以上追加してください。");
-      }
-    }
+    const { data, error } = await supabase
+      .rpc("complete_cleaning_task", {
+        p_task_id: taskId,
+        p_comment: parsed.data.comment || null,
+        p_actual_minutes: parsed.data.actualMinutes ?? null,
+      })
+      .single();
+    revalidateTaskViews(taskId);
+    if (error) return fail(error.message);
+    const task = data as TaskRow;
 
-    const completedAt = new Date().toISOString();
-    const updated = await updateTaskIfStatusIn(
-      supabase,
-      taskId,
-      ["pending", "overdue", "in_progress"],
-      {
-        status: "done",
-        completed_at: completedAt,
-        completed_by: me.id,
-        comment: parsed.data.comment || null,
-        actual_minutes: parsed.data.actualMinutes ?? null,
-        was_overdue: task.was_overdue || task.status === "overdue",
-      },
-    );
-    if (!updated) {
-      // 写真チェックとこの更新の間に他のスタッフが先に完了・スキップ・再開していた。
-      // ここでログ登録・繰越処理を行わないことで、完了記録とログの二重登録を防ぐ。
-      revalidateTaskViews(taskId);
-      return fail(CONFLICT_MESSAGE);
-    }
-    await writeLog(supabase, task, "complete", "done", me.id, {
-      comment: parsed.data.comment || null,
-      actualMinutes: parsed.data.actualMinutes ?? null,
-    });
     // 週1回等の低頻度清掃が自動繰越（origin_task_id）を重ねた末に完了した場合、
-    // 繰越元タスクも遡って完了扱いにする（集計でのダブルカウントを防ぐ）
+    // 繰越元タスクも遡って完了扱いにする（集計でのダブルカウントを防ぐ）。
+    // 完了トランザクション自体は上の RPC で確定済みのため、ここが失敗しても
+    // メインの完了記録は失われない（resolveCarryOverChain は祖先の状態を
+    // 都度チェックしてから更新するため、後から再実行しても安全・冪等）。
+    // RLS 下の一般メンバーの権限では繰越元タスクを直接更新できないため、
+    // 完了という既に承認済みの操作の副作用として admin クライアントで行う。
     if (task.origin_task_id) {
-      await resolveCarryOverChain(supabase, {
+      const admin = createAdminClient();
+      await resolveCarryOverChain(admin, {
         originTaskId: task.origin_task_id,
-        completedAt,
-        completedById: me.id,
+        completedAt: task.completed_at ?? new Date().toISOString(),
+        completedById: task.completed_by ?? me.id,
       });
     }
-    revalidateTaskViews(taskId);
     return ok();
   } catch (e) {
     return fail(toMessage(e));
@@ -255,36 +171,27 @@ export async function skipTaskAction(
     const { reasonCode, note, carryOver } = parsed.data;
 
     const supabase = await createClient();
-    const task = await loadTask(supabase, taskId);
-    if (!task) return fail("タスクが見つかりません");
-    if (me.role !== "admin" && task.assignee_id !== me.id) {
-      throw new ForbiddenError("自分の担当タスクのみ操作できます");
-    }
-    if (task.status === "done") return fail("すでに完了しています");
-    if (task.status === "skipped") return fail("すでにスキップ済みです");
-
-    const reasonLabel = SKIP_REASON_CODES.includes(reasonCode) ? reasonCode : "other";
-    const fullReason = note ? `${reasonLabel}: ${note}` : reasonLabel;
-
-    const updated = await updateTaskIfStatusIn(
-      supabase,
-      taskId,
-      ["pending", "overdue", "in_progress"],
-      { status: "skipped", skip_reason: fullReason, skip_reason_code: reasonCode },
-    );
-    if (!updated) {
+    const { data, error } = await supabase
+      .rpc("skip_cleaning_task", {
+        p_task_id: taskId,
+        p_reason_code: reasonCode,
+        p_note: note || null,
+      })
+      .single();
+    if (error) {
       revalidateTaskViews(taskId);
-      return fail(CONFLICT_MESSAGE);
+      return fail(error.message);
     }
-    await writeLog(supabase, task, "skip", "skipped", me.id, { comment: fullReason });
+    const task = data as TaskRow;
 
     let carriedOver = false;
     let resultNote: string | undefined;
 
     if (carryOver) {
       const nextDate = addDays(task.task_date, 1);
+      const admin = createAdminClient();
       const result = await carryOverOneTask(
-        supabase,
+        admin,
         {
           id: task.id,
           masterId: task.master_id,
@@ -326,33 +233,11 @@ export async function skipTaskAction(
 // ---------------------------------------------------------------------------
 export async function reopenTaskAction(taskId: string): Promise<ActionResult> {
   try {
-    const me = await assertAdmin();
+    await assertAdmin();
     const supabase = await createClient();
-    const task = await loadTask(supabase, taskId);
-    if (!task) return fail("タスクが見つかりません");
-    if (task.status === "pending") return ok();
-
-    const wasDone = task.status === "done";
-    const updated = await updateTaskIfStatusIn(supabase, taskId, ["done", "skipped"], {
-      status: "pending",
-      completed_at: null,
-      completed_by: null,
-      skip_reason: null,
-    });
-    if (!updated) {
-      // 事前チェック後、再開前に別の操作で状態が変わっていた
-      // （例: 管理者Aが完了取消を押す間に管理者Bも同じ操作をした等）
-      revalidateTaskViews(taskId);
-      return fail(CONFLICT_MESSAGE);
-    }
-    await writeLog(
-      supabase,
-      task,
-      wasDone ? "uncomplete" : "reopen",
-      "pending",
-      me.id,
-    );
+    const { error } = await supabase.rpc("reopen_cleaning_task", { p_task_id: taskId });
     revalidateTaskViews(taskId);
+    if (error) return fail(error.message);
     return ok();
   } catch (e) {
     return fail(toMessage(e));
@@ -361,11 +246,12 @@ export async function reopenTaskAction(taskId: string): Promise<ActionResult> {
 
 // ---------------------------------------------------------------------------
 // 写真の登録（アップロード自体はクライアントが Storage へ直接。ここは行の作成）
+// 実ファイルの存在・所有者・パスの整合性・サイズ/形式は attach_cleaning_photo RPC が
+// storage.objects を直接参照して検証する（クライアント指定の bytes は信用しない）。
 // ---------------------------------------------------------------------------
 const attachSchema = z.object({
   taskId: z.string().uuid(),
   storagePath: z.string().min(1).max(400),
-  bytes: z.number().int().min(0).max(20_000_000).nullable().optional(),
 });
 
 export async function attachPhotoAction(input: {
@@ -374,19 +260,15 @@ export async function attachPhotoAction(input: {
   bytes?: number | null;
 }): Promise<ActionResult<{ id: string }>> {
   try {
-    const me = await assertMember();
+    await assertMember();
     const parsed = attachSchema.safeParse(input);
     if (!parsed.success) return fail("写真情報が不正です");
     const supabase = await createClient();
     const { data, error } = await supabase
-      .from("cleaning_photos")
-      .insert({
-        task_id: parsed.data.taskId,
-        storage_path: parsed.data.storagePath,
-        uploaded_by: me.id,
-        bytes: parsed.data.bytes ?? null,
+      .rpc("attach_cleaning_photo", {
+        p_task_id: parsed.data.taskId,
+        p_storage_path: parsed.data.storagePath,
       })
-      .select("id")
       .single();
     if (error || !data) return fail(`写真の登録に失敗しました: ${error?.message ?? ""}`);
     revalidateTaskViews(parsed.data.taskId);
@@ -403,17 +285,12 @@ export async function deletePhotoAction(
   try {
     await assertMember();
     const supabase = await createClient();
-    const { data: photo } = await supabase
-      .from("cleaning_photos")
-      .select("storage_path")
-      .eq("id", photoId)
-      .maybeSingle();
-    const { error } = await supabase.from("cleaning_photos").delete().eq("id", photoId);
+    const { data: storagePath, error } = await supabase
+      .rpc("delete_cleaning_photo", { p_photo_id: photoId })
+      .single();
     if (error) return fail(error.message);
-    if (photo?.storage_path) {
-      await supabase.storage
-        .from("cleaning-photos")
-        .remove([String((photo as { storage_path: string }).storage_path)]);
+    if (storagePath) {
+      await supabase.storage.from("cleaning-photos").remove([String(storagePath)]);
     }
     revalidateTaskViews(taskId);
     return ok();
