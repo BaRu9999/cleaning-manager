@@ -89,42 +89,6 @@ export async function setStaffVisibleCategoriesAction(
   }
 }
 
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function randomStaffCode(len = 6): string {
-  const bytes = new Uint8Array(len);
-  crypto.getRandomValues(bytes);
-  let s = "";
-  for (let i = 0; i < len; i += 1) s += CODE_ALPHABET[bytes[i]! % CODE_ALPHABET.length];
-  return s;
-}
-
-/** スタッフコードを発行（LIFF が使えないスタッフの LINE 連携用）。null で失効。 */
-export async function setStaffCodeAction(
-  userId: string,
-  action: "issue" | "clear",
-): Promise<ActionResult<{ code: string | null }>> {
-  try {
-    await assertAdmin();
-    const supabase = await createClient();
-    const code = action === "issue" ? randomStaffCode() : null;
-    const { error } = await supabase
-      .from("users")
-      .update({ staff_code: code })
-      .eq("id", userId);
-    if (error) {
-      return fail(
-        (error as { code?: string }).code === "23505"
-          ? "コードが重複しました。もう一度お試しください。"
-          : error.message,
-      );
-    }
-    revalidatePath("/admin/staff");
-    return ok({ code });
-  } catch (e) {
-    return fail(toMessage(e));
-  }
-}
-
 export async function setStaffPositionAction(
   userId: string,
   position: string,

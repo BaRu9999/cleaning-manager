@@ -160,7 +160,7 @@ export function ShiftImportWizard() {
                         }
                       >
                         <option value={NEW_STAFF_SENTINEL}>
-                          新規スタッフとして登録（ログイン・LINE通知なし）
+                          新規スタッフとして登録（シフト連携のみ・ログイン不可）
                         </option>
                         <option value="">スキップ（取り込まない）</option>
                         {preview.staffOptions.map((s) => (

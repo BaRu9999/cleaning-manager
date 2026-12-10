@@ -3,8 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicEnv, hasSupabaseEnv } from "@/lib/env";
 import { AUTH_USER_EMAIL_HEADER, AUTH_USER_ID_HEADER } from "./auth-headers";
 
-// LIFF 配下は LINE トークンで認証するため Supabase セッション不要
-const PUBLIC_PREFIXES = ["/login", "/auth", "/api/auth", "/liff"];
+const PUBLIC_PREFIXES = ["/login", "/auth", "/api/auth"];
 
 /**
  * すべてのリクエストで Supabase セッションを更新し、未ログインで保護ページに

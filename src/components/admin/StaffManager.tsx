@@ -12,7 +12,6 @@ import {
 import { cn } from "@/lib/cn";
 import {
   setStaffActiveAction,
-  setStaffCodeAction,
   setStaffJobTitleAction,
   setStaffPositionAction,
   setStaffRoleAction,
@@ -32,9 +31,7 @@ interface StaffRow {
   jobTitle: string;
   position: string | null;
   active: boolean;
-  staffCode: string | null;
   visibleCategoryIds: string[] | null;
-  lineLinked: boolean;
   hasLogin: boolean;
   todayAssigned: number;
   todayDone: number;
@@ -73,18 +70,10 @@ export function StaffManager({
 
   const waiting = staff.filter((s) => !s.active);
   const activeStaff = staff.filter((s) => s.active);
-  // シフト連携のみ（ログイン不可）のスタッフは LINE 通知の対象外なので未連携カウントに含めない
-  const unlinked = activeStaff.filter((s) => s.hasLogin && !s.lineLinked).length;
 
   return (
     <div className="space-y-4">
       {error ? <Alert tone="danger">{error}</Alert> : null}
-
-      {unlinked > 0 ? (
-        <Alert tone="warning">
-          LINE 未連携のスタッフが <b>{unlinked}名</b> います（通知が届きません）。
-        </Alert>
-      ) : null}
 
       {waiting.length > 0 ? (
         <Card>
@@ -128,22 +117,11 @@ export function StaffManager({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-bold text-slate-800">{s.displayName}</span>
                         {isSelf ? <span className="text-xs text-slate-400">（自分）</span> : null}
-                        {s.hasLogin ? (
-                          <span
-                            className={cn(
-                              "rounded px-1.5 py-0.5 text-[10px] font-bold",
-                              s.lineLinked
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-red-100 text-red-700",
-                            )}
-                          >
-                            {s.lineLinked ? "LINE連携済" : "LINE未連携"}
-                          </span>
-                        ) : (
+                        {!s.hasLogin ? (
                           <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
                             シフト連携のみ
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <div className="mt-0.5 text-xs text-slate-500">
                         本日の担当 {s.todayAssigned}件 ・ 完了 {s.todayDone}/{s.todayAssigned}
@@ -208,39 +186,12 @@ export function StaffManager({
 
                   {open ? (
                     <div className="mt-2 space-y-3 rounded-lg bg-slate-50 p-2.5">
-                      {s.hasLogin ? (
-                        <div>
-                          <p className="mb-1 text-xs font-bold text-slate-500">
-                            LINE 連携コード（LIFF が使えないスタッフ用。LINE でこのコードを送信）
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <code className="rounded border border-slate-300 bg-white px-2 py-1 text-sm font-bold tracking-widest">
-                              {s.staffCode ?? "未発行"}
-                            </code>
-                            <button
-                              disabled={pending}
-                              onClick={() => run(() => setStaffCodeAction(s.id, "issue"))}
-                              className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-600"
-                            >
-                              {s.staffCode ? "再発行" : "発行"}
-                            </button>
-                            {s.staffCode ? (
-                              <button
-                                disabled={pending}
-                                onClick={() => run(() => setStaffCodeAction(s.id, "clear"))}
-                                className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-500"
-                              >
-                                失効
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      ) : (
+                      {!s.hasLogin ? (
                         <p className="text-xs text-slate-500">
-                          シフトCSV連携で自動登録されたスタッフです。アプリへのログインや LINE
-                          通知の対象にはなりません（出勤登録・清掃の自動割当のみに使われます）。
+                          シフトCSV連携で自動登録されたスタッフです。アプリへのログインの対象には
+                          なりません（出勤登録・清掃の自動割当のみに使われます）。
                         </p>
-                      )}
+                      ) : null}
 
                       <div>
                         <p className="mb-1 text-xs text-slate-500">

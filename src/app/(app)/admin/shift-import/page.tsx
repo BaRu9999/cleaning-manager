@@ -19,9 +19,8 @@ export default async function ShiftImportPage() {
         role 列の <code className="text-xs">H</code> はホール、<code className="text-xs">K</code>{" "}
         はキッチン、<code className="text-xs">H・K</code> は兼務として取り込みます。
         兼務のスタッフは「出勤・清掃割当」の自動割当でホール・キッチンどちらのタスクにも割り当てられます。
-        アプリ未登録のスタッフ（LINE通知の対象外の一般スタッフなど）は、氏名から
-        「シフト連携のみ」のスタッフとして自動登録され、出勤登録・清掃の自動割当に使われます
-        （ログインや LINE 通知は利用しません）。
+        アプリ未登録のスタッフは、氏名から「シフト連携のみ」のスタッフとして自動登録され、
+        出勤登録・清掃の自動割当に使われます（アプリへのログインはできません）。
       </Alert>
       <ShiftImportWizard />
     </div>
