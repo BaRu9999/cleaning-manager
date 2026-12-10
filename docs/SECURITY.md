@@ -41,23 +41,22 @@
 - [x] 状態遷移は `canTransition()` と各 action のガードで二重チェック
 - [x] Slack Webhook URL は `https://hooks.slack.com/` 前方一致を検証
 
-## LINE 公式アカウント / LIFF
+## LINE 連携機能の廃止（Phase 5）／清掃タスク操作のRPC化
 
-- [x] **クライアントの userId を信用しない**。`/api/liff/*` は `x-line-id-token`（無ければ
-  `x-line-access-token`）を受け取り、LINE Platform（`api.line.me/oauth2/v2.1/verify` /
-  `/v2/profile`）で検証してから `staff_id` を確定（`src/lib/liff/session.ts`）
-- [x] ID トークンの `aud`（= LINE Login チャネル ID）と `exp` を検証（`LINE_LOGIN_CHANNEL_ID` 設定時）
-- [x] LIFF の清掃操作は URL パラメータで staff を渡さない。必ず認証情報 → `task.assignee_id` 一致を確認
-- [x] Webhook は `x-line-signature`（HMAC-SHA256, channel secret）を `timingSafeEqual` で検証。不一致は 401
-- [x] `staff_line_accounts.line_user_id` に UNIQUE 制約（1 LINE ↔ 1 staff）。`staff_id` も UNIQUE
-- [x] unfollow（ブロック）は `is_active=false` / `blocked_at` のみ。データは削除しない
-- [x] LINE の重複送信は `notification_logs.dedupe_key`（UNIQUE）で防止。送信直前に claim
-- [x] Channel Access Token / Secret はサーバーのみ（env 優先）。`NEXT_PUBLIC_` は LIFF ID だけ
-- [x] LIFF 写真アップロードは Storage キーをブラウザに出さず、サーバーが service_role で保存
-- [x] `staff_line_accounts` RLS: 参照=在籍メンバー、変更=管理者 or 本人（`staff_id = auth.uid()`）。
-  `notification_logs` RLS: 管理者のみ（書き込みは service_role の Cron）
-- [x] `middleware` matcher は `api/cron` / `api/line` / `api/liff` を除外（各自で認証）。
-  `/liff/*` ページは Supabase セッション不要（PUBLIC_PREFIXES）
+- [x] **LINE公式アカウント連携・LIFF機能は完全廃止済み**（API・画面・lib・Cronを削除）。
+  旧 `/liff/*` `/api/liff/*` `/api/line/*` は `middleware` matcher の既存除外設定により
+  Next.js の素の404を返す（認証・スタッフ情報は一切漏れない）
+- [x] `staff_line_accounts` は管理者のみ参照可・書き込みは完全拒否（`0014_line_feature_lockdown.sql`）。
+  過去の連携履歴は保持（物理削除はしていない）
+- [x] `users.staff_code` は UPDATE 権限を剥奪（新規発行・再発行を不可に。SELECT は維持）
+- [x] `cleaning_tasks` の直接 UPDATE・`cleaning_photos` の直接 INSERT/DELETE は管理者のみに制限
+  （`0015_task_rpc_hardening.sql`）。一般メンバーの開始・完了・スキップ・再開・写真登録・削除は
+  すべて SECURITY DEFINER RPC（`start_cleaning_task` 等）経由のみ。実行者・時刻は
+  `auth.uid()` / `now()` から決定し、クライアント指定を受け付けない（実行者偽装・任意更新を防止）
+- [x] 対象行を `select ... for update` でロックしてから判定するため、同一タスクへの複数操作
+  （完了と写真削除の競合等）はDB側で直列化される
+- [x] `attach_cleaning_photo` RPC が `storage.objects` を直接参照し、実ファイルの存在・
+  アップロード者本人・パスの整合性・サイズ/形式を再検証（クライアント指定の bytes は信用しない）
 
 ## 既知の割り切り（単一店舗・信頼済みスタッフ 10〜30名 前提）
 

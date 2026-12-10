@@ -33,10 +33,10 @@
 - **Tailwind CSS v4**（`@import "tailwindcss"` + `@theme` / PostCSS）
 - **Supabase**: 認証（`@supabase/ssr`, Cookie セッション）＋ Postgres ＋ **RLS** ＋ Storage（写真）
 - **Zod v4**（入力・設定スキーマ）
-- **Vitest**（`src/**/*.test.ts`, node 環境） … 頻度エンジン・生成・集計・Slack/LINE 文面・
-  役職別の宛先ロジックなど純関数を検証（37 ケース）
-- 通知: **Slack Incoming Webhook** ＋ **LINE Messaging API（Push / Flex）** ＋ **LIFF**（スタッフ登録・
-  今日の清掃）。送信・トークン検証はすべてサーバー側
+- **Vitest**（`src/**/*.test.ts`, node 環境） … 頻度エンジン・生成・集計・Slack 文面などの
+  純関数を検証
+- 通知: **Slack Incoming Webhook**。送信はすべてサーバー側（LINE公式アカウント連携・LIFF は
+  Phase 5 で完全廃止、§5-B）
 - デプロイ: **Vercel** ＋ **Vercel Cron**（GitHub リポジトリ）
 - 日時はすべて **JST（Asia/Tokyo, UTC+9・DSTなし）**。日付は `YYYY-MM-DD` 文字列で保存
 - Node **>= 20.9**（`.nvmrc` は 24.20.0）。パスエイリアス `@/* → src/*`
@@ -69,7 +69,7 @@ docs/DESIGN.md         設計ドキュメント
 ## 3. Supabase 設定
 
 1. [supabase.com](https://supabase.com) でプロジェクトを作成。
-2. **SQL Editor** で `supabase/migrations/` 内のファイルを **番号順に（0001 → 0012）すべて**実行
+2. **SQL Editor** で `supabase/migrations/` 内のファイルを **番号順に（0001 → 0015）すべて**実行
    （各ファイルの内容は §11「データモデル」参照。冪等・非破壊のため、新規プロジェクトでも
    既存プロジェクトの更新でも同じ手順です）。
 3. **Project Settings → API** から URL / anon key / service_role key を控える（→ 環境変数へ）。
@@ -93,16 +93,23 @@ docs/DESIGN.md         設計ドキュメント
 |---|---|---|
 | `users` | 本人 or 在籍メンバー | 本人（表示名/電話のみ）/ 管理者。ロール・在籍の自己変更と「最後の管理者」降格はトリガーで拒否 |
 | `cleaning_categories` / `cleaning_areas` / `cleaning_master` / `cleaning_schedules` | 在籍メンバー | 管理者のみ |
-| `cleaning_tasks` | 在籍メンバー | 追加/削除=管理者、更新（開始・完了）=在籍メンバー |
+| `cleaning_tasks` | 在籍メンバー | 追加=管理者 or 清掃リーダー、削除=管理者、更新（開始・完了・スキップ等）=管理者のみ（一般メンバーは下記 RPC 経由） |
 | `cleaning_logs` | 在籍メンバー | 追加=本人（`actor_id = auth.uid()`）、削除=管理者、更新不可 |
-| `cleaning_photos` | 在籍メンバー | 追加=本人、削除=管理者 or アップロード者 |
+| `cleaning_photos` | 在籍メンバー | 追加=管理者のみ、削除=管理者のみ（いずれも一般メンバーは下記 RPC 経由） |
 | `store_settings` | 在籍メンバー | 管理者のみ |
 | `cleaning_notification_settings` | 管理者のみ（Webhook URL を含むため） | 管理者のみ（清掃専用。Slack関連） |
-| `notification_settings` | 管理者のみ | 管理者のみ（他システムと共有の可能性あり。清掃は LINE 関連 `line_*` のみ使用、§5-B） |
+| `notification_settings` | 管理者のみ | 管理者のみ（他システムと共有の可能性あり。清掃は読み書きしない、LINE廃止に伴い） |
+| `staff_line_accounts` | 管理者のみ（監査用途） | 書き込み不可（新規の読み書きを完全拒否） |
 | Storage `cleaning-photos` | 在籍メンバー（署名付きURLで表示） | 追加=在籍メンバー、削除=管理者 or 所有者 |
 
 Cron は Cookie セッションを持たないため **service_role（`createAdminClient`）** で RLS を跨ぎます。
-service_role を使うのは Cron 4経路と `scripts/*` のみで、クライアントには一切渡しません。
+service_role を使うのは Cron 経路と `scripts/*` のみで、クライアントには一切渡しません。
+
+一般メンバーによる清掃タスクの開始・完了・スキップ・差戻し・写真の添付/削除は、直接のテーブル
+更新ではなく **SECURITY DEFINER の RPC**（`start_cleaning_task` / `complete_cleaning_task` /
+`skip_cleaning_task` / `reopen_cleaning_task` / `attach_cleaning_photo` / `delete_cleaning_photo`、
+`supabase/migrations/0015_task_rpc_hardening.sql`）経由で行います。実行者ID・タイムスタンプは
+常にサーバー側（`auth.uid()`）で決定し、クライアントからは指定できません。詳細は `docs/SECURITY.md`。
 
 ---
 
@@ -117,15 +124,9 @@ service_role を使うのは Cron 4経路と `scripts/*` のみで、クライ�
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | anon public key |
 | `SUPABASE_SERVICE_ROLE_KEY` | ✅ | **サーバー専用**。Cron・seed のみ使用。`NEXT_PUBLIC_` を付けない |
 | `CRON_SECRET` | ✅ | Cron API の Bearer 認証シークレット（長いランダム文字列）。未設定だと Cron は 401 |
-| `NEXT_PUBLIC_SITE_URL` | 任意（LINE 使用時・完了レポートPDF内リンクは実質必須） | 本番 URL（Slack/LINE 通知内リンク・LIFF リダイレクト・完了レポートPDF内の日別リンク用） |
+| `NEXT_PUBLIC_SITE_URL` | 任意（完了レポートPDF内リンクは実質必須） | 本番 URL（Slack 通知内リンク・完了レポートPDF内の日別リンク用） |
 | `SLACK_WEBHOOK_URL` | 任意 | 初期値。通常は画面（管理者 → 通知設定）で登録・変更 |
-| `LINE_CHANNEL_ACCESS_TOKEN` | LINE 使用時 | Messaging API チャネルの長期アクセストークン。**サーバー専用** |
-| `LINE_CHANNEL_SECRET` | LINE 使用時 | Webhook 署名検証用。**サーバー専用** |
-| `LINE_LOGIN_CHANNEL_ID` | 任意 | LIFF の ID トークン検証時の audience チェック |
-| `NEXT_PUBLIC_LIFF_ID` | LINE 使用時 | LIFF アプリ ID（公開。SDK 初期化に使用） |
 | `SEED_ADMIN_EMAIL` | 任意 | `npm run seed` で管理者に昇格させるメールアドレス |
-
-LINE のトークン/シークレットは管理画面「通知設定」から DB に保存することも可能ですが、**env を優先**します（推奨: env に置く。ブラウザには一切露出しません）。
 
 env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`）。未設定でもビルド・テストは通ります。
 
@@ -153,127 +154,16 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
 **Slack設定は清掃専用**（`cleaning_notification_settings` テーブル、migration `0008`）。
 同じ Supabase プロジェクトを棚卸し管理システム等と共有している場合でも、清掃側でWebhook URLを
 保存・変更しても他システムの設定には一切影響しません（逆も同様）。旧 `notification_settings`
-テーブルは他システムが使っている可能性があるため変更していません（LINE関連の `line_*` 列だけは
-清掃専用のため、引き続きそちらに保存されます）。
+テーブルは他システムが使っている可能性があるため変更していません。清掃側はこのテーブルを
+読み書きしません（LINE連携廃止に伴い撤去、Phase 5）。
 
 ---
 
-## 5-B. LINE 公式アカウント連携（LIFF + 担当者への個別 Push）
+## 5-B. シフト連携（タニタ柏シフトCSV取込）と自動割当（`/admin/shift-import`）
 
-**目的**: 店舗全員へ同じ通知を送るのではなく、「その日その清掃を担当するスタッフ本人だけに、
-その人の担当だけ」を LINE に届ける。スタッフは LINE を見るだけで今日の担当が分かり、
-完了操作が必要なときだけ LIFF を開く。
-
-### セットアップ
-
-> LINE は **HTTPS の公開URL必須**（Webhook・LIFF とも）。先にデプロイして `NEXT_PUBLIC_SITE_URL`
-> を実URLにしてから設定する。以降 `https://<本番URL>` を `<SITE>` と書く。
-
-1. **LINE Developers Console** で **1つのプロバイダー**に作成:
-   - **Messaging API チャネル**（公式アカウント）
-     - チャネルアクセストークン（長期）→ `LINE_CHANNEL_ACCESS_TOKEN`
-     - チャネルシークレット → `LINE_CHANNEL_SECRET`
-   - **LINE Login チャネル**（LIFF 用。Messaging API と**同じプロバイダー**）
-     - チャネルID → `LINE_LOGIN_CHANNEL_ID`（推奨。無くてもアクセストークン検証にフォールバック）
-   - **LIFF アプリ**（LINE Login チャネルの「LIFF」タブ → 追加）
-     - **エンドポイント URL = `https://<SITE>/liff`**（プレフィックス。`/today` にしない）
-     - サイズ = Full
-     - **scope = `openid` ＋ `profile` を必ず両方**（`openid` が無いと `getIDToken()` が null）
-     - 発行された **LIFF ID** → `NEXT_PUBLIC_LIFF_ID`（設定後に再デプロイ）
-2. 環境変数（Vercel）に上記＋既存（`NEXT_PUBLIC_SITE_URL` / `CRON_SECRET` / Supabase の
-   **`SUPABASE_SERVICE_ROLE_KEY` も必須**）を登録 → **再デプロイ**。
-3. マイグレーション `0003_line_roles.sql` → `0004_line_accounts.sql` を Supabase で実行。
-4. Messaging API チャネルの **Webhook URL** = `https://<SITE>/api/line/webhook` に設定し **Webhook をオン**。
-   LINE Official Account Manager で **応答モード = Bot / 応答メッセージ = オフ**（あいさつは任意）。
-   「検証」ボタンで `{"ok":true}` が返ればOK。
-5. 管理画面 **通知設定 → LINE 通知設定**: 「有効にする」＋（env に置かない場合のみ）トークン/シークレット、
-   朝/進捗/閉店の時刻、未実施オフセット（例 `-30, 0, 30`）、**役職 × 5種別のマトリクス**。保存。
-   スタッフ管理で各スタッフの **役職** を設定。
-6. `vercel.json` の cron（`line-morning` / `line-progress` / `line-reminder` / `slack-closing-summary`）が配信を実行。
-
-> **トーク内のボタン/リンクは `https://liff.line.me/<LIFF_ID>/register` 等のディープリンク**を送ります
-> （`getLiffLink()`）。素の `https://<SITE>/liff/...` を貼ると通常 Webビューで開き ID トークンが取れません。
-> このため LIFF エンドポイント URL は必ず `https://<SITE>/liff`（プレフィックス）にしてください。
-
-### スタッフ登録フロー（なりすまし対策込み）
-
-```
-友だち追加 → follow Webhook 受信 → 「スタッフ登録」ボタン（liff.line.me/<LIFF_ID>/register）
-  → LINE アプリ内で LIFF が開く → getIDToken() / getAccessToken() をサーバーへ送信
-  → サーバーが LINE Platform で検証（ID トークン: /oauth2/v2.1/verify、
-     失敗時はアクセストークン: /v2/profile へフォールバック）
-  → 検証済み userId ↔ 選択した staff を staff_line_accounts に紐付け（line_user_id は UNIQUE）
-```
-
-※ Webhook 設定**前**に既に友だち追加済みだと follow は再発火しません。その場合は
-  ブロック→再追加、または `https://liff.line.me/<LIFF_ID>/register` を直接開く。
-
-- **クライアントから来た userId は信用しません。** すべての LIFF API（`/api/liff/*`）は
-  `x-line-id-token`（無ければ `x-line-access-token`）を受け取り、サーバーで検証して本人の
-  `staff_id` を確定します。URL パラメータで staff を渡す方式は使いません。
-- LIFF が使えないスタッフ向けに、管理画面（スタッフ管理 → 詳細）で **スタッフコード** を発行でき、
-  LINE でそのコードを送信しても連携できます。
-- **ブロック（unfollow）** 時は `staff_line_accounts.is_active=false` / `blocked_at` のみ更新。
-  スタッフ情報・清掃データは削除しません。再フォローで自動復帰します。
-
-### 通知の出し分け（役職 = `users.job_title`）
-
-| 役職 | 朝の清掃予定 | 途中進捗 | 未実施/期限超過 | 閉店後レポート |
-|---|---|---|---|---|
-| `staff` 一般スタッフ | **自分の担当だけ**（Flex） | − | 自分の担当分のみ | − |
-| `cleaning_leader` 清掃リーダー | 全体スケジュール（誰が・何時までに・どこを・状態） | ○ | スコープ内をまとめて | ○ |
-| `hall_leader` ホールリーダー | ホール系（`side = hall/other`）のスケジュール。管理画面で範囲変更可 | 既定− | ホール系をまとめて | 既定− |
-| `manager` 店長 | 全体スケジュール ＋ 管理サマリ（未実施/超過/担当未設定） | ○ | 全件をまとめて | ○ |
-
-- **同一人物が担当者本人 かつ リーダー** でも二重送信しません（`line_user_id` 単位で1通に集約。
-  リーダーは全体スケジュール1通に自分の担当も含まれる）。
-- 役職 × 通知種別（**朝の清掃予定 / 途中進捗 / 未実施 / 期限超過 / 閉店後レポート** =
-  `morning` / `progress` / `pending` / `overdue` / `closing`）の ON/OFF は
-  `notification_settings.line_role_prefs`（管理画面「通知設定」のマトリクス）で変更できます。
-- 「リーダー・店長が確認すべきは基本的に **未実施 / 期限超過 / 担当未設定** の例外」という方針。
-  途中進捗と閉店後レポートは例外項目を先頭に、朝のダイジェストは末尾に管理サマリを付けます。
-- **出勤ゲート**: `staff` / `cleaning_leader` / `hall_leader` は、その通知の対象日に
-  `daily_staffing`（出勤・清掃割当画面、またはシフト取込）へ登録されているスタッフにしか
-  送信しません（休みの日には送らない）。`manager` は出勤登録に関係なく常に対象です。
-  対象日の `daily_staffing` が1件も無い（出勤データ未設定）日は制限をかけず全員へ送ります
-  （後方互換のフェイルオープン）。純関数 `isOnDutyForNotification()`（`src/lib/line/recipients.ts`）。
-
-**途中進捗の例**（`line-progress` cron）:
-```
-【清掃進捗】
-
-17:00現在
-
-予定
-12件
-完了
-8件
-未実施
-4件
-完了率
-67%
-
-■ 未実施
-
-冷蔵庫内部
-担当：磯山
-期限：17:00
-...
-```
-
-### LIFF 画面（`/liff/*`）
-
-- `/liff/register` … スタッフ選択 or コード入力
-- `/liff/today` … 本人の当日タスクのみ。進捗（3件中1件完了 / 33%）＋ カード（清掃開始 → 完了）。
-  写真必須の清掃はカメラ撮影→アップロード（クライアントで長辺1600pxへ縮小 → サーバーが
-  service_role で Supabase Storage に保存）。全完了で「本日の担当清掃がすべて完了しました」。
-- 1件完了ごとの LINE 通知は送りません（LIFF 内に「完了しました」と表示するだけ）。
-
-### 将来拡張（設計済みの逃げ道）
-
-- **リッチメニュー**（今日の清掃 / スケジュール / 履歴）… LIFF URL を貼るだけ。表示は本人分に限定済み。
-
-### シフト連携（タニタ柏シフトCSV取込）と自動割当（`/admin/shift-import`）
+> **LINE公式アカウント連携・LIFF（担当者への個別 Push、`/liff/*`）は Phase 5 で完全に廃止**しました。
+> 旧 `/liff/*` `/api/liff/*` `/api/line/*` は 404/410 を返します。通知は Slack（§5）に一本化
+> しています。廃止の経緯・DBへの影響・残存テーブルの扱いは `docs/SECURITY.md` を参照してください。
 
 「シフト連携」は実装済みです。タニタ柏シフトの「取込用」CSV（`date,name,role,start_time,end_time,...`）を
 アップロード（または貼り付け）すると、日付・氏名ごとに行を統合し、`role` 列の `H`=ホール /
@@ -288,10 +178,10 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
      `shift_name_aliases` に恒久保存）。「スキップ」を選んだ名前は取り込みません。
 - 確認すると、CSVに含まれる**日付ごとに** `daily_staffing` を丸ごと置き換えます（手動編集分も
   上書き。「出勤・清掃割当」画面の手動編集と同じ `replaceDailyStaffingForDate()` を共有）。
-- **アプリ未登録スタッフの自動登録**: LINE通知を受け取るのは店長・管理者・ホール/清掃リーダーなど
+- **アプリ未登録スタッフの自動登録**: アプリにログインするのは店長・管理者・ホール/清掃リーダーなど
   数名だけで、一般スタッフの大半はアプリアカウント（ログイン）を持たない運用を想定。
   `users.display_name` にも `shift_name_aliases` にも一致しない氏名は、既定で
-  **ログイン・LINE通知を使わない「シフト連携のみ」の `users` 行**として自動登録されます
+  **ログインを使わない「シフト連携のみ」の `users` 行**として自動登録されます
   （`has_login=false`、`role='staff'`、`active=true`。`/admin/staff` に「シフト連携のみ」バッジ
   で表示）。表記ゆれで実は既存スタッフの場合のみ、プレビュー画面で既存スタッフを選び直せます。
   これにより `daily_staffing` / 清掃の自動割当は登録済み・未登録を区別せず同じ母集団として扱えます。
@@ -388,11 +278,8 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
 |---|---|---|---|
 | `/api/cron/generate-tasks` | `5 15 * * *` | 00:05 | 当日タスク生成（`cleaning_master`/`cleaning_schedules` → `cleaning_tasks`。冪等）＋前日未実施の自動繰越＋続けて自動割当（下記） |
 | `/api/cron/check-overdue` | `0,30 * * * *` | 毎時0/30分 | 期限超過へ遷移 ＋ 未実施 Slack 通知（店舗全体・1チャンネル） |
-| `/api/cron/line-morning` | `0,30 * * * *` | `line_morning_time`(既定09:30)±15分 | **朝の清掃予定通知**。staff=自分の担当（Flex）／リーダー・店長=全体スケジュール |
-| `/api/cron/line-progress` | `0,30 * * * *` | `line_progress_times`(既定17:00)±15分 | **途中進捗通知**。予定/完了/未実施/完了率 ＋ 未実施一覧（担当・期限） |
-| `/api/cron/line-reminder` | `0,30 * * * *` | 毎時0/30分 | **未実施通知**（`line_reminder_offsets`、例 -30/0/30 分）＋ **期限超過通知**。担当者へ Flex／リーダー・店長へまとめ |
 | `/api/cron/slack-daily-plan` | `0 23 * * *` | 08:00 | 本日の清掃予定を Slack へ |
-| `/api/cron/slack-closing-summary` | `0 14 * * *` | 23:00 | **閉店後レポート**を Slack ＋ 受信 ON の役職へ LINE（`line_closing_time`） |
+| `/api/cron/slack-closing-summary` | `0 14 * * *` | 23:00 | **閉店後レポート**（予定/完了/未実施/完了率）を Slack へ |
 
 - **タスク生成後の自動割当**: `generate-tasks` はタスク生成に続けて、その日の `daily_staffing`
   （シフトCSV取込・手動登録のどちらでも可）があれば `runAutoAssign()`（`src/lib/cleaning/
@@ -422,12 +309,10 @@ env は **import 時ではなく使用時に検証**します（`src/lib/env.ts`
 - 手動テスト:
   ```bash
   curl -H "Authorization: Bearer $CRON_SECRET" "https://<your-app>/api/cron/generate-tasks?date=2026-09-10"
-  curl "https://<your-app>/api/cron/line-morning?key=$CRON_SECRET&force=1&dry=1"
-  curl "https://<your-app>/api/cron/line-progress?key=$CRON_SECRET&force=1&at=17:00&dry=1"
+  curl "https://<your-app>/api/cron/slack-daily-plan?key=$CRON_SECRET&force=1&dry=1"
   ```
-- クエリ: `dry=1`（送信なし）/ `force=1`（時刻・二重送信ガード無視）/ `date=YYYY-MM-DD` / `at=HH:MM`（時刻上書き）。
-- LINE の重複送信は **`notification_logs.dedupe_key`（UNIQUE）** で防止。
-  Slack は `cleaning_notification_settings.last_*` ＋ `cleaning_tasks.overdue_notified_at`。
+- クエリ: `dry=1`（送信なし）/ `force=1`（時刻・二重送信ガード無視）/ `date=YYYY-MM-DD`。
+- Slack の重複送信は `cleaning_notification_settings.last_*` ＋ `cleaning_tasks.overdue_notified_at` で防止。
 - **Vercel Cron のプラン制限**: Hobby は cron 2本・1日1回。上記の 30 分間隔運用には Pro、または
   外部スケジューラ（GitHub Actions / cron-job.org 等）から各 URL を叩いてください。
 
@@ -464,7 +349,7 @@ npm run set-admin -- you@example.com   # 管理者作成 / 復旧
 
 ## 9. 本番デプロイ方法
 
-1. Supabase 本番プロジェクトで `supabase/migrations/` を番号順に（0001 → 0012）すべて実行。
+1. Supabase 本番プロジェクトで `supabase/migrations/` を番号順に（0001 → 0015）すべて実行。
 2. GitHub に push → Vercel に import。
 3. Vercel の環境変数を設定（`CRON_SECRET` を含む）。
 4. Deploy。
@@ -542,6 +427,17 @@ npm run set-admin -- you@example.com   # 管理者作成 / 復旧
 - `0013_carry_over_auto_complete.sql`: `cleaning_logs.action` に `complete_via_carry_over` を
   追加。週1回等の低頻度清掃が繰越を重ねた末に完了した場合、繰越元タスクも遡って完了扱いに
   する（詳細は `docs/DESIGN.md` §9-E）ための新しいログ種別。既存データは変更しない
+- `0014_line_feature_lockdown.sql`: **LINE連携機能の廃止（Phase 5）**に伴うロックダウン。
+  `staff_line_accounts` の参照を管理者限定に縮小し、新規の書き込み（insert/update/delete）を
+  authenticated から完全に禁止。`users.staff_code` の UPDATE 権限を revoke。過去データ
+  （`staff_line_accounts` / `notification_logs`）は物理削除しない（監査用途のため保持）
+- `0015_task_rpc_hardening.sql`: `start_cleaning_task` / `complete_cleaning_task` /
+  `skip_cleaning_task` / `reopen_cleaning_task` / `attach_cleaning_photo` /
+  `delete_cleaning_photo` の **SECURITY DEFINER RPC** を追加し、`cleaning_tasks_update` /
+  `cleaning_photos_insert` / `cleaning_photos_delete` の RLS を管理者限定へ縮小。一般メンバーの
+  清掃タスク操作をテーブル直更新（Direct API 経由で権限チェックを回避できる経路）から
+  RPC 経由（実行者・タイムスタンプをサーバー側で確定、行ロックで競合を排除）へ移行する
+  ための変更。既存の「誰でも手伝える」清掃の運用（担当者以外も開始・完了できる）は維持
 
 - 1店舗運用。設定（`store_settings` / `notification_settings` / `cleaning_notification_settings`）
   は `id = 1` のシングルトン行。
@@ -559,6 +455,8 @@ npm run set-admin -- you@example.com   # 管理者作成 / 復旧
 
 ## 12. 将来拡張（設計上の逃げ道のみ確保）
 
-LINE 通知 / 複数店舗管理 / NFC・QR 清掃 / AI による清掃漏れ分析・スケジュール提案 /
+複数店舗管理 / NFC・QR 清掃 / AI による清掃漏れ分析・スケジュール提案 /
 衛生点検・温度管理・HACCP / OJT 連携。純関数（頻度・集計・Slack 文面）は無改修で流用できます。
+（LINE通知は実装後、Phase 5 で廃止・Slackへ一本化済み。再導入する場合は `docs/SECURITY.md` の
+廃止経緯を踏まえて設計し直してください。）
 複数店舗化は全テーブルへ `store_id` を追加し `is_store_member(store_id)` へ RLS を差し替える設計です。
