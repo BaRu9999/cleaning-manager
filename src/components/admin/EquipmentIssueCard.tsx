@@ -1,15 +1,15 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Play, Wrench } from "lucide-react";
 import { EQUIPMENT_SEVERITY_LABELS, type EquipmentSeverity } from "@/config/constants";
 import {
   resolveEquipmentIssueAction,
   startEquipmentIssueAction,
 } from "@/lib/data/equipment-issue-actions";
 import { formatInstantJst } from "@/lib/date/jst";
-import { cn } from "@/lib/cn";
 import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Field";
 
@@ -29,15 +29,16 @@ export interface EquipmentIssueCardData {
   resolutionNote: string | null;
 }
 
-const SEVERITY_TONE: Record<EquipmentSeverity, string> = {
-  low: "bg-slate-100 text-slate-600",
-  medium: "bg-amber-100 text-amber-700",
-  high: "bg-orange-100 text-orange-700",
-  critical: "bg-red-100 text-red-700",
+// Badge 自身のトーン（タスク状態と共用）を転用。high/critical は見た目は同じ赤になるが、
+// ラベル文言（高/重大）で区別する（色だけに依存しない）。
+const SEVERITY_BADGE_TONE: Record<EquipmentSeverity, "neutral" | "high" | "overdue"> = {
+  low: "neutral",
+  medium: "high",
+  high: "overdue",
+  critical: "overdue",
 };
 
 export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -45,24 +46,45 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
   // 「対応開始」はクリック直後に反映（失敗時は自動でissue.statusへ戻る＝ロールバック）
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(issue.status);
 
+  // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の他の
+  // プリフェッチトラフィックと競合してハングする事例が確認されたため使わない。
+  // status変更を確実に反映する必要があるためフルリロードする
+  // （resolve()の失敗時のみ、入力済みの対応内容メモを残すため呼ばない）。
+
   function start() {
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
-      const res = await startEquipmentIssueAction(issue.id);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await startEquipmentIssueAction(issue.id);
+        if (!res.ok) {
+          // 対応内容メモの入力はまだ無い時点のため、競合後の最新状態を見せる
+          // ためにエラーメッセージを読めるよう少し待ってからリロードする。
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
   function resolve() {
     setError(null);
     startTransition(async () => {
-      const res = await resolveEquipmentIssueAction(issue.id, note);
-      if (!res.ok) setError(res.error);
-      else {
+      try {
+        const res = await resolveEquipmentIssueAction(issue.id, note);
+        if (!res.ok) {
+          // 入力済みの対応内容メモ（note）を消さないためリロードしない。
+          setError(res.error);
+          return;
+        }
         setResolving(false);
-        router.refresh();
+        window.location.reload();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
   }
@@ -72,9 +94,9 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={cn("rounded px-1.5 py-0.5 text-[11px] font-bold", SEVERITY_TONE[issue.severity])}>
+            <Badge tone={SEVERITY_BADGE_TONE[issue.severity]}>
               {EQUIPMENT_SEVERITY_LABELS[issue.severity]}
-            </span>
+            </Badge>
             <span className="text-base font-bold text-slate-900">{issue.title}</span>
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -111,10 +133,12 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
         <div className="mt-3 flex gap-2">
           {optimisticStatus === "open" ? (
             <Button size="sm" variant="secondary" onClick={start} disabled={pending}>
+              <Play className="h-3.5 w-3.5" aria-hidden />
               対応開始
             </Button>
           ) : null}
           <Button size="sm" onClick={() => setResolving((v) => !v)} disabled={pending}>
+            <Wrench className="h-3.5 w-3.5" aria-hidden />
             解決
           </Button>
         </div>

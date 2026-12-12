@@ -4,7 +4,7 @@ import { getStatTasks } from "@/lib/data/stats-data";
 import { endOfMonth, formatMonthJp, jstDateString, shiftMonth } from "@/lib/date/jst";
 import { overallCompletion } from "@/lib/cleaning/stats";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { MonthCalendarGrid } from "@/components/calendar/MonthCalendarGrid";
+import { CalendarView } from "@/components/calendar/CalendarView";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +52,11 @@ export default async function CalendarPage({
         </Link>
       </div>
 
-      <MonthCalendarGrid
+      <CalendarView
         month={month}
         tasks={tasks}
         today={today}
-        dateHref={(date) => `/admin/calendar/${date}`}
+        basePath="/admin/calendar"
       />
 
       <p className="text-xs text-slate-400">

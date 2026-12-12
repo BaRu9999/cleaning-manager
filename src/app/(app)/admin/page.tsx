@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AlertCircle, CheckCircle2, Circle, Clock, PlayCircle, Wrench } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/guard";
 import { WEEKDAY_LABELS } from "@/config/constants";
 import { getStatTasks, startOfWeekMon } from "@/lib/data/stats-data";
@@ -15,14 +16,16 @@ import {
 import { computeStaffWorkload } from "@/lib/cleaning/workload";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { Stat } from "@/components/ui/Stat";
+import { KPICard } from "@/components/ui/KPICard";
+import { Alert } from "@/components/ui/Alert";
 import { MiniBar } from "@/components/ui/ProgressBar";
 import { RegenerateButton } from "@/components/today/RegenerateButton";
+import type { Tone } from "@/lib/ui/tone";
 
 export const dynamic = "force-dynamic";
 
-function rateTone(rate: number) {
-  return rate >= 90 ? "good" : rate >= 70 ? "warning" : "danger";
+function rateTone(rate: number): Tone {
+  return rate >= 90 ? "success" : rate >= 70 ? "warning" : "danger";
 }
 
 export default async function AdminDashboardPage() {
@@ -82,42 +85,87 @@ export default async function AdminDashboardPage() {
         action={<RegenerateButton label="本日分を生成" />}
       />
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="今日の完了率" value={todayC.rate} unit="%" tone={rateTone(todayC.rate)} emphasis sub={`${todayC.done}/${todayC.planned}`} />
-        <Stat label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} />
-        <Stat label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} />
-        <Stat label="本日の未実施" value={todayPending} unit="件" tone={todayPending > 0 ? "warning" : "good"} />
-        <Stat label="本日の期限超過" value={todayOverdue} unit="件" tone={todayOverdue > 0 ? "danger" : "good"} />
-        <Stat label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "good"} />
-      </div>
+      {/* 対応が必要な項目を最優先で表示（異常が無い時は何も出さない） */}
+      {todayOverdue > 0 || equipmentOpenCount > 0 || carriedOverToday > 0 ? (
+        <div className="space-y-2">
+          {todayOverdue > 0 ? (
+            <Alert tone="danger" title={`期限超過が ${todayOverdue} 件あります`}>
+              <Link href="/today" className="font-bold hover:underline">
+                今日の清掃で確認する →
+              </Link>
+            </Alert>
+          ) : null}
+          {equipmentOpenCount > 0 ? (
+            <Alert tone="danger" title={`未対応の設備異常が ${equipmentOpenCount} 件あります`}>
+              <Link href="/admin/equipment-issues" className="font-bold hover:underline">
+                設備異常で確認する →
+              </Link>
+            </Alert>
+          ) : null}
+          {carriedOverToday > 0 ? (
+            <Alert tone="warning" title={`前日実施不可で ${carriedOverToday} 件が繰越されています`}>
+              <Link href="/today" className="font-bold hover:underline">
+                今日の清掃で確認する →
+              </Link>
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
 
+      {/* 本日のKPI（最も参照頻度が高い＝優先度を上げて表示） */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="本日 実施中" value={todayInProgress} unit="件" />
-        <Stat label="予定清掃時間" value={plannedMinutes} unit="分" />
-        <Stat label="完了済実績時間" value={doneActualMinutes} unit="分" tone="info" />
-        <Stat
+        <KPICard
+          label="今日の完了率"
+          value={todayC.rate}
+          unit="%"
+          tone={rateTone(todayC.rate)}
+          priority="attention"
+          icon={CheckCircle2}
+          sub={`${todayC.done}/${todayC.planned}`}
+        />
+        <KPICard
+          label="本日の未実施"
+          value={todayPending}
+          unit="件"
+          tone={todayPending > 0 ? "warning" : "success"}
+          priority={todayPending > 0 ? "attention" : "normal"}
+          icon={Circle}
+        />
+        <KPICard
+          label="本日の期限超過"
+          value={todayOverdue}
+          unit="件"
+          tone={todayOverdue > 0 ? "danger" : "success"}
+          priority={todayOverdue > 0 ? "attention" : "normal"}
+          icon={AlertCircle}
+        />
+        <KPICard
           label="設備異常"
           value={equipmentOpenCount}
           unit="件"
-          tone={equipmentOpenCount > 0 ? "danger" : "good"}
+          tone={equipmentOpenCount > 0 ? "danger" : "success"}
+          priority={equipmentOpenCount > 0 ? "attention" : "normal"}
+          icon={Wrench}
           sub="未対応"
         />
       </div>
-      {carriedOverToday > 0 ? (
-        <Link
-          href="/today"
-          className="block rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800"
-        >
-          繰越清掃 {carriedOverToday}件（前日実施不可分）
-        </Link>
-      ) : null}
+
+      {/* 週次・月次・補足情報（毎日の優先確認事項ではないため控えめに表示） */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <KPICard label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} />
+        <KPICard label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} />
+        <KPICard label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "success"} />
+        <KPICard label="本日 実施中" value={todayInProgress} unit="件" icon={PlayCircle} />
+        <KPICard label="予定清掃時間" value={plannedMinutes} unit="分" icon={Clock} />
+        <KPICard label="完了済実績時間" value={doneActualMinutes} unit="分" tone="info" icon={Clock} />
+      </div>
       {pulledForwardToday > 0 ? (
-        <Link
-          href="/today"
-          className="block rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-sm font-bold text-violet-800"
-        >
-          前倒し消化 {pulledForwardToday}件（予定日より前に実施済みのため自動完了）
-        </Link>
+        <Alert tone="info" title={`前倒し消化が ${pulledForwardToday} 件あります`}>
+          予定日より前に同じ清掃が実施済みのため、自動で完了扱いになっています。
+          <Link href="/today" className="ml-1 font-bold hover:underline">
+            確認する →
+          </Link>
+        </Alert>
       ) : null}
 
       <Card>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   EQUIPMENT_SEVERITIES,
   EQUIPMENT_SEVERITY_LABELS,
@@ -30,7 +29,6 @@ export function ReportEquipmentIssueForm({
   defaultTitle?: string;
   onDone?: () => void;
 }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
@@ -94,7 +92,11 @@ export function ReportEquipmentIssueForm({
         return;
       }
       setInfo("設備異常を報告しました。管理者に通知されます。");
-      router.refresh();
+      // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+      // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+      // 呼ばない（同じ画面内の清掃完了フォームの未保存入力を守るため、
+      // フルリロードも使わない）。この報告内容は管理者の設備異常一覧にのみ
+      // 表示されるため、このページ自体の表示に影響しない。
       onDone?.();
     });
   }

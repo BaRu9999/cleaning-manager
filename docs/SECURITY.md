@@ -41,23 +41,75 @@
 - [x] 状態遷移は `canTransition()` と各 action のガードで二重チェック
 - [x] Slack Webhook URL は `https://hooks.slack.com/` 前方一致を検証
 
-## LINE 公式アカウント / LIFF
+## LINE 連携機能の廃止（Phase 5）／清掃タスク操作のRPC化
 
-- [x] **クライアントの userId を信用しない**。`/api/liff/*` は `x-line-id-token`（無ければ
-  `x-line-access-token`）を受け取り、LINE Platform（`api.line.me/oauth2/v2.1/verify` /
-  `/v2/profile`）で検証してから `staff_id` を確定（`src/lib/liff/session.ts`）
-- [x] ID トークンの `aud`（= LINE Login チャネル ID）と `exp` を検証（`LINE_LOGIN_CHANNEL_ID` 設定時）
-- [x] LIFF の清掃操作は URL パラメータで staff を渡さない。必ず認証情報 → `task.assignee_id` 一致を確認
-- [x] Webhook は `x-line-signature`（HMAC-SHA256, channel secret）を `timingSafeEqual` で検証。不一致は 401
-- [x] `staff_line_accounts.line_user_id` に UNIQUE 制約（1 LINE ↔ 1 staff）。`staff_id` も UNIQUE
-- [x] unfollow（ブロック）は `is_active=false` / `blocked_at` のみ。データは削除しない
-- [x] LINE の重複送信は `notification_logs.dedupe_key`（UNIQUE）で防止。送信直前に claim
-- [x] Channel Access Token / Secret はサーバーのみ（env 優先）。`NEXT_PUBLIC_` は LIFF ID だけ
-- [x] LIFF 写真アップロードは Storage キーをブラウザに出さず、サーバーが service_role で保存
-- [x] `staff_line_accounts` RLS: 参照=在籍メンバー、変更=管理者 or 本人（`staff_id = auth.uid()`）。
-  `notification_logs` RLS: 管理者のみ（書き込みは service_role の Cron）
-- [x] `middleware` matcher は `api/cron` / `api/line` / `api/liff` を除外（各自で認証）。
-  `/liff/*` ページは Supabase セッション不要（PUBLIC_PREFIXES）
+- [x] **LINE公式アカウント連携・LIFF機能は完全廃止済み**（API・画面・lib・Cronを削除）。
+  旧 `/liff/*` `/api/liff/*` `/api/line/*` は `middleware` matcher の既存除外設定により
+  Next.js の素の404を返す（認証・スタッフ情報は一切漏れない）
+- [x] `staff_line_accounts` は管理者のみ参照可・書き込みは完全拒否（`0014_line_feature_lockdown.sql`）。
+  過去の連携履歴は保持（物理削除はしていない）
+- [x] `users.staff_code` は UPDATE 権限を剥奪（新規発行・再発行を不可に。SELECT は維持）
+- [x] `cleaning_tasks` の直接 UPDATE・`cleaning_photos` の直接 INSERT/DELETE は管理者のみに制限
+  （`0015_task_rpc_hardening.sql`）。一般メンバーの開始・完了・スキップ・再開・写真登録・削除は
+  すべて SECURITY DEFINER RPC（`start_cleaning_task` 等）経由のみ。実行者・時刻は
+  `auth.uid()` / `now()` から決定し、クライアント指定を受け付けない（実行者偽装・任意更新を防止）
+- [x] 対象行を `select ... for update` でロックしてから判定するため、同一タスクへの複数操作
+  （完了と写真削除の競合等）はDB側で直列化される
+- [x] `attach_cleaning_photo` RPC が `storage.objects` を直接参照し、実ファイルの存在・
+  アップロード者本人・パスの整合性・サイズ/形式を再検証（クライアント指定の bytes は信用しない）
+
+## Phase 6: 最終セキュリティレビュー・安全な本番切り替え準備
+
+本番公開直前の最終レビュー。新機能・UI変更は行わず、RPC/RLS/Storageの権限設計の穴を塞いだ。
+詳細は `supabase/migrations/0016_phase6_hardening_additive.sql` /
+`0017_direct_write_lockdown.sql`、ロールバック手順は `docs/ROLLOUT.md`。
+
+- [x] **`users` テーブルのデフォルト権限による列REVOKEの無効化を修正**: Supabaseプロジェクト全体の
+  `ALTER DEFAULT PRIVILEGES` により `authenticated`/`anon` は新規オブジェクトへテーブル単位の
+  全権限を既定で持つため、`0014` の `revoke update (staff_code) ... from authenticated, anon`
+  は実際には何も防いでいなかった（列単位REVOKEとテーブル単位GRANTは独立に判定され、どちらか
+  一方が許可すれば通る）。本物の防御は `guard_users_write()` トリガー（OLD/NEW列比較）のみ。
+  これを拡張し、本人が自分の行を更新する際は `job_title` / `position` /
+  `visible_category_ids` / `staff_code` / `has_login` の変更も拒否する（管理者が他スタッフの
+  行を更新する既存Server Actionには影響しない：トリガーは `old.id = auth.uid()` の場合のみ適用）。
+- [x] **一般スタッフによる `job_title` 自己昇格（権限昇格）を修正**: `cleaning_tasks_insert` RLS
+  ポリシーは `is_admin() or is_cleaning_leader()` で許可し、`is_cleaning_leader()` は
+  `users.job_title = 'cleaning_leader'` を見るだけで管理者権限を要求しない。従来はこの列に
+  実効的な保護が無かったため、一般スタッフが自分の `job_title` を直接 `UPDATE` で
+  `'cleaning_leader'` に書き換えることで「清掃リーダー専用の手動タスク作成」権限を自己付与
+  できた。上記の `guard_users_write()` 拡張で解消。
+- [x] **RPCの直接呼び出し（Server Action迂回）への防御を強化**: `start_cleaning_task` /
+  `complete_cleaning_task` / `skip_cleaning_task` / `reopen_cleaning_task` /
+  `attach_cleaning_photo` / `delete_cleaning_photo` は全てSECURITY DEFINERで内部に
+  認可・入力検証を持つため直接呼び出しも安全という前提だったが、`anon` ロールへの
+  EXECUTE権限がデフォルト権限付与により残っていた（`revoke all on function ... from public`
+  では `anon` 個別のACLエントリは消えない。PUBLICとanonは別の被付与者）。6関数すべてに
+  `revoke execute ... from anon` を追加し、権限チェック層そのもので拒否されるようにした
+  （従来も内部の `auth.uid() is null` チェックで実害は無かったが、より正しい多層防御に修正）。
+  `skip_cleaning_task` にはコメント文字数・スキップ理由コードのホワイトリスト・メモ文字数の
+  サーバー側検証を追加（DBのCHECK制約による保護は既存だが、エラーメッセージの質を改善）。
+- [x] **`cleaning_logs` への直接INSERTによるログ偽造を修正**: 旧ポリシーは
+  `actor_id = auth.uid()` であれば誰でも任意の `action` のログ行を挿入できた（本人になりすまし
+  ではないが、「やっていない清掃を完了したように見せる」偽のログを本人が自作できた）。
+  `cleaning_logs_insert` を `(is_admin() or is_cleaning_leader()) and actor_id = auth.uid()
+  and action = 'generate'` に制限（唯一残る正当な直接INSERTは手動タスク作成時の `generate`
+  ログのみ）。開始・完了・スキップ・再開・繰越等のログはRPC内部（SECURITY DEFINER、RLSを
+  バイパス）でのみ作成される。共同清掃・代行清掃（他人のタスクを完了させる操作）はRPCの
+  権限チェックで維持。
+- [x] **Storageの直接操作によるRPC迂回を修正**: 旧 `cleaning_photos_modify`（UPDATE）ポリシーは
+  アップロード者本人による直接の差し替えを許可し、`cleaning_photos_remove`（DELETE）ポリシーは
+  本人なら無条件で直接削除を許可していた。どちらも `delete_cleaning_photo` RPCの
+  「枚数確認・完了条件との整合性チェック」を迂回できた。UPDATEポリシーは完全に廃止（正規の
+  アップロード経路は新規ファイルの直接 `upload()` のみで、既存ファイルの直接更新を必要とする
+  正当なフローが存在しないため）。DELETEポリシーは「`cleaning_photos` に現在登録されている
+  ファイルではない（＝孤立ファイル、またはRPCが既にDB側を削除済みのファイル）」場合のみ直接
+  削除を許可する条件へ変更。これにより「RPC経由の正規クリーンアップ・孤立ファイル掃除」と
+  「現役写真のRPC迂回削除」を正しく区別する。
+- [x] **`attach_cleaning_photo` の競合状態（最大4枚制限）を修正**: 枚数確認の前に対象タスク行を
+  `select ... for update` でロックし、複数端末からの同時アップロードでも最終枚数が4枚を
+  超えないことを確認済み（実際の2セッション同時実行テストで検証）。
+- [x] **繰越チェーンの完全なトランザクション整合性**（詳細 `docs/DESIGN.md` §9-E）。
+- [x] **孤立Storageファイルの検出用関数** `list_orphan_cleaning_photos()`（読み取り専用、管理者可視化用）を追加。
 
 ## 既知の割り切り（単一店舗・信頼済みスタッフ 10〜30名 前提）
 
@@ -70,7 +122,9 @@
   （過去に `slack_webhook_url` の競合で `0008_cleaning_notification_settings.sql` の分離が
   必要になった。詳細は docs/DESIGN.md §9-D）。
 
-- `cleaning_tasks` の UPDATE は在籍メンバーなら誰でも可（他人のタスクも完了登録できる）。
-  実際に書き込まれる値は Server Action が制御。列単位の制限が必要になれば
-  SECURITY DEFINER RPC に寄せる。
+- `cleaning_tasks` の直接UPDATE・`cleaning_photos` の直接INSERT/DELETEは管理者のみ
+  （`0015`/Phase 6 `0017`）。在籍メンバーの開始・完了・スキップ・再開・写真登録・削除は
+  すべてSECURITY DEFINER RPC経由（共同清掃・代行清掃＝他人のタスクの操作は、RPC内部の
+  権限チェックで引き続き可能）。実際に書き込まれる値はRPC内部のロジックが決定し、
+  クライアント指定を信用しない。
 - `auth.users` トリガーが使えない環境では最初の管理者を `npm run set-admin` で作成する。

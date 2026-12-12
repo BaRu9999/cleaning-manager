@@ -1,7 +1,17 @@
 import type { ReactNode } from "react";
+import { AlertCircle, CheckCircle2, Circle, CircleSlash, PlayCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Priority, TaskStatus } from "@/config/constants";
 import { PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/config/constants";
+import { TONE_BADGE_CLASS } from "@/lib/ui/tone";
+
+const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
+  pending: Circle,
+  in_progress: PlayCircle,
+  done: CheckCircle2,
+  overdue: AlertCircle,
+  skipped: CircleSlash,
+};
 
 type Tone =
   | "neutral"
@@ -13,15 +23,17 @@ type Tone =
   | "info"
   | "high";
 
+// pending/skipped はタスク状態特有の強弱（pending=通常よりやや濃い枠、skipped=淡色）があるため、
+// 共有トーンそのままではなく個別に定義。他は src/lib/ui/tone.ts の共有トーンを参照する。
 const TONES: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-700 border-slate-200",
+  neutral: TONE_BADGE_CLASS.neutral,
   pending: "bg-slate-100 text-slate-700 border-slate-300",
-  in_progress: "bg-sky-50 text-sky-700 border-sky-300",
-  done: "bg-emerald-50 text-emerald-700 border-emerald-300",
-  overdue: "bg-red-50 text-red-700 border-red-300",
+  in_progress: TONE_BADGE_CLASS.info,
+  done: TONE_BADGE_CLASS.success,
+  overdue: TONE_BADGE_CLASS.danger,
   skipped: "bg-slate-100 text-slate-400 border-slate-200",
-  info: "bg-sky-50 text-sky-700 border-sky-200",
-  high: "bg-amber-50 text-amber-800 border-amber-300",
+  info: TONE_BADGE_CLASS.info,
+  high: TONE_BADGE_CLASS.warning,
 };
 
 export function Badge({
@@ -47,7 +59,13 @@ export function Badge({
 }
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
-  return <Badge tone={status}>{TASK_STATUS_LABELS[status]}</Badge>;
+  const Icon = STATUS_ICON[status];
+  return (
+    <Badge tone={status}>
+      <Icon className="h-3 w-3" aria-hidden />
+      {TASK_STATUS_LABELS[status]}
+    </Badge>
+  );
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {

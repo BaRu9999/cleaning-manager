@@ -3,15 +3,12 @@ import { jstDateString } from "@/lib/date/jst";
 import { mapUserProfile } from "./mappers";
 import type { UserProfile } from "@/lib/types/domain";
 
-const STAFF_SELECT =
-  "*, line_account:staff_line_accounts!staff_id(line_user_id, is_active, line_display_name)";
-
 /** 全ユーザー（管理者向け。非アクティブ含む）。承認待ちを先頭に、表示名順。 */
 export async function listStaff(): Promise<UserProfile[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("users")
-    .select(STAFF_SELECT)
+    .select("*")
     .order("active", { ascending: true })
     .order("display_name");
   if (error) throw new Error(`スタッフ一覧の取得に失敗しました: ${error.message}`);

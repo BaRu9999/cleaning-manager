@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/*
+ * デザイン上の約束事（トークンではなくドキュメント）。
+ * 配色・間隔・角丸は Tailwind のデフォルトスケールのみを使い、独自スケールは作らない。
+ * セマンティックカラー（neutral/info/success/warning/danger）の実際のクラス文字列は
+ * src/lib/ui/tone.ts に一本化されているため、ここでは対応関係だけを記す:
+ *   neutral = slate（基調・通常状態）
+ *   info    = sky（進行中・情報）
+ *   success = emerald（完了・良好）
+ *   warning = amber（注意）
+ *   danger  = red（期限超過・異常）
+ * 角丸: rounded-xl = カード, rounded-lg = ボタン/入力, rounded-md = バッジ・小要素。
+ * primary は専用のブランドカラーを持たず、落ち着いた dark-slate（bg-slate-900）を使う。
+ */
 @theme {
   --font-sans:
     "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Meiryo",

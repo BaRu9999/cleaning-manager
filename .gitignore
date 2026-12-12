@@ -33,5 +33,11 @@ yarn-error.log*
 /coverage
 .env*
 
+# playwright
+/e2e/screenshots
+/e2e/.auth
+/playwright-report
+/test-results
+
 # supabase CLI local cache
 /supabase/.temp

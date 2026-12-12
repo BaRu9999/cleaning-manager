@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { TIME_SLOT_LABELS, type TimeSlotKey } from "@/config/constants";
 import { updateStoreSettingsAction } from "@/lib/data/settings-actions";
 import type { StoreSettings, TimeSlotConfig } from "@/lib/types/domain";
@@ -11,7 +10,6 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Field, Textarea, TextInput } from "@/components/ui/Field";
 
 export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(
     null,
@@ -47,11 +45,15 @@ export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
     };
     startTransition(async () => {
       const res = await updateStoreSettingsAction(JSON.stringify(payload));
-      if (!res.ok) setMsg({ tone: "danger", text: res.error });
-      else {
-        setMsg({ tone: "success", text: "保存しました" });
-        router.refresh();
+      // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+      // 呼ばない。失敗時は入力内容を消さないためリロードせず、成功時のみ
+      // フルリロードで確実に最新状態を表示する。
+      if (!res.ok) {
+        setMsg({ tone: "danger", text: res.error });
+        return;
       }
+      setMsg({ tone: "success", text: "保存しました" });
+      window.location.reload();
     });
   }
 

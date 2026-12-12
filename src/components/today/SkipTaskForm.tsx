@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   SKIP_REASON_CODES,
   SKIP_REASON_CODE_LABELS,
@@ -20,7 +19,6 @@ export function SkipTaskForm({
   taskId: string;
   onDone?: () => void;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reasonCode, setReasonCode] = useState<SkipReasonCode>("busy");
   const [note, setNote] = useState("");
@@ -32,16 +30,28 @@ export function SkipTaskForm({
     setError(null);
     setInfo(null);
     startTransition(async () => {
-      const res = await skipTaskAction(taskId, { reasonCode, note, carryOver });
-      if (!res.ok) {
-        setError(res.error);
-        return;
+      try {
+        const res = await skipTaskAction(taskId, { reasonCode, note, carryOver });
+        if (!res.ok) {
+          setError(res.error);
+          // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+          // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+          // 呼ばない。入力内容はstateに残るため、フルリロードで消してしまうより
+          // このまま保持する方が安全（再試行できる）。
+          return;
+        }
+        if (res.data.carriedOver) setInfo("実施不可として記録し、翌日へ繰り越しました。");
+        else if (res.data.note) setInfo(res.data.note);
+        else setInfo("実施不可として記録しました。");
+        // 実施不可（スキップ）はタスクのstatusそのものを変えるため、画面上の
+        // 状態表示を確実に最新化する必要がある。router.refresh()は上記の理由で
+        // 使わず、ブラウザのフルリロードで確実に反映する（スキップを選んだ時点で
+        // 完了コメント等の未保存入力は意味を失うため、消えても実害はない）。
+        onDone?.();
+        window.location.reload();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
-      if (res.data.carriedOver) setInfo("実施不可として記録し、翌日へ繰り越しました。");
-      else if (res.data.note) setInfo(res.data.note);
-      else setInfo("実施不可として記録しました。");
-      router.refresh();
-      onDone?.();
     });
   }
 

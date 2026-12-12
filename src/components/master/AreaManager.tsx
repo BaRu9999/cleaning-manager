@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Plus, Trash2 } from "lucide-react";
 import {
   deleteAreaAction,
   deleteCategoryAction,
@@ -32,7 +32,6 @@ export function AreaManager({
   categories: Cat[];
   areas: Area[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [newCat, setNewCat] = useState("");
@@ -41,9 +40,20 @@ export function AreaManager({
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
     startTransition(async () => {
-      const res = await fn();
-      if (!res.ok) setError(res.error ?? "エラーが発生しました");
-      else router.refresh();
+      try {
+        const res = await fn();
+        // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+        // 使わない。失敗時はリネーム途中の入力等を消さないためリロードせず、
+        // 成功時のみフルリロードで確実に最新状態を表示する。
+        if (!res.ok) {
+          setError(res.error ?? "エラーが発生しました");
+          return;
+        }
+        window.location.reload();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   };
 
@@ -75,6 +85,7 @@ export function AreaManager({
                 })
               }
             >
+              <Plus className="h-4 w-4" aria-hidden />
               追加
             </Button>
           </div>
@@ -102,8 +113,9 @@ export function AreaManager({
                     if (confirm(`カテゴリー「${c.name}」を削除しますか？`))
                       run(() => deleteCategoryAction(c.id));
                   }}
-                  className="tap rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600"
+                  className="tap flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600"
                 >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   削除
                 </button>
               </div>
@@ -144,8 +156,9 @@ export function AreaManager({
                         if (confirm(`「${a.name}」を削除しますか？`))
                           run(() => deleteAreaAction(a.id));
                       }}
-                      className="tap rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-600"
+                      className="tap flex items-center gap-1 rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-600"
                     >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       削除
                     </button>
                   </li>
@@ -172,6 +185,7 @@ export function AreaManager({
                     })
                   }
                 >
+                  <Plus className="h-4 w-4" aria-hidden />
                   追加
                 </Button>
               </div>

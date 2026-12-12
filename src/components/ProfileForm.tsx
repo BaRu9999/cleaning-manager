@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { updateMyProfileAction } from "@/lib/data/staff-actions";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -21,7 +20,6 @@ export function ProfileForm({
   role: string;
   position: string | null;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(
     null,
@@ -31,11 +29,15 @@ export function ProfileForm({
     setMsg(null);
     startTransition(async () => {
       const res = await updateMyProfileAction(formData);
-      if (!res.ok) setMsg({ tone: "danger", text: res.error });
-      else {
-        setMsg({ tone: "success", text: "保存しました" });
-        router.refresh();
+      // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+      // 呼ばない。失敗時は入力内容を消さないためリロードせず、成功時のみ
+      // フルリロードで確実に最新状態（ヘッダーの表示名等）を表示する。
+      if (!res.ok) {
+        setMsg({ tone: "danger", text: res.error });
+        return;
       }
+      setMsg({ tone: "success", text: "保存しました" });
+      window.location.reload();
     });
   }
 
