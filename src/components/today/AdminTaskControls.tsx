@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { CircleSlash, RotateCcw } from "lucide-react";
 import type { TaskStatus } from "@/config/constants";
 import { reopenTaskAction } from "@/lib/data/task-actions";
@@ -16,7 +15,6 @@ export function AdminTaskControls({
   taskId: string;
   status: TaskStatus;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [showSkip, setShowSkip] = useState(false);
@@ -26,9 +24,17 @@ export function AdminTaskControls({
     startTransition(async () => {
       try {
         const res = await fn();
-        if (!res.ok) setError(res.error ?? "エラー");
-        // 失敗時（競合含む）も最新のサーバー状態を取得し直す
-        router.refresh();
+        // router.refresh() はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合し、表示だけ古いまま変わらなくなる
+        // 事例が確認された。ブラウザのフルリロードで確実に最新状態を表示する
+        // （失敗時も競合後の最新状態を見せるため。エラーメッセージを読めるよう
+        // 少し待ってから）。
+        if (!res.ok) {
+          setError(res.error ?? "エラー");
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

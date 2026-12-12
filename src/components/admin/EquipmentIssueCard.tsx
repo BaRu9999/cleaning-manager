@@ -1,7 +1,6 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Play, Wrench } from "lucide-react";
 import { EQUIPMENT_SEVERITY_LABELS, type EquipmentSeverity } from "@/config/constants";
 import {
@@ -40,7 +39,6 @@ const SEVERITY_BADGE_TONE: Record<EquipmentSeverity, "neutral" | "high" | "overd
 };
 
 export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -48,14 +46,25 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
   // 「対応開始」はクリック直後に反映（失敗時は自動でissue.statusへ戻る＝ロールバック）
   const [optimisticStatus, setOptimisticStatus] = useOptimistic(issue.status);
 
+  // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の他の
+  // プリフェッチトラフィックと競合してハングする事例が確認されたため使わない。
+  // status変更を確実に反映する必要があるためフルリロードする
+  // （resolve()の失敗時のみ、入力済みの対応内容メモを残すため呼ばない）。
+
   function start() {
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
       try {
         const res = await startEquipmentIssueAction(issue.id);
-        if (!res.ok) setError(res.error);
-        router.refresh();
+        if (!res.ok) {
+          // 対応内容メモの入力はまだ無い時点のため、競合後の最新状態を見せる
+          // ためにエラーメッセージを読めるよう少し待ってからリロードする。
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
@@ -68,12 +77,12 @@ export function EquipmentIssueCard({ issue }: { issue: EquipmentIssueCardData })
       try {
         const res = await resolveEquipmentIssueAction(issue.id, note);
         if (!res.ok) {
+          // 入力済みの対応内容メモ（note）を消さないためリロードしない。
           setError(res.error);
-          router.refresh();
-        } else {
-          setResolving(false);
-          router.refresh();
+          return;
         }
+        setResolving(false);
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

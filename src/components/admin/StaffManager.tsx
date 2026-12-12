@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { UserX } from "lucide-react";
 import {
   JOB_TITLES,
@@ -48,7 +47,6 @@ export function StaffManager({
   categories: { id: string; name: string }[];
   meId: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -59,9 +57,16 @@ export function StaffManager({
     startTransition(async () => {
       try {
         const res = await fn();
-        if (!res.ok) setError(res.error ?? "エラー");
-        // 失敗時（競合含む）も最新のサーバー状態を取得し直す
-        router.refresh();
+        // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+        // 使わず、ブラウザのフルリロードで確実に最新状態を表示する（失敗時も
+        // 競合後の最新状態を見せるため。エラーメッセージを読めるよう少し待ってから）。
+        if (!res.ok) {
+          setError(res.error ?? "エラー");
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

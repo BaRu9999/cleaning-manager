@@ -17,7 +17,9 @@
     "seed": "tsx scripts/seed.ts",
     "seed:production-cleaning": "tsx scripts/seed-production-cleaning.ts",
     "set-admin": "tsx scripts/set-admin.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:build": "tsx scripts/e2e/with-e2e-env.ts -- npm run build",
+    "e2e:start": "tsx scripts/e2e/with-e2e-env.ts -- npm run start"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",

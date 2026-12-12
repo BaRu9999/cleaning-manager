@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { regenerateTasksAction } from "@/lib/data/generation-actions";
 
 export function RegenerateButton({
@@ -11,7 +10,6 @@ export function RegenerateButton({
   date?: string;
   label?: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -27,7 +25,11 @@ export function RegenerateButton({
             if (!res.ok) setMsg(res.error);
             else {
               setMsg(`生成 ${res.data.inserted} 件 / 対象 ${res.data.planned} 件`);
-              router.refresh();
+              // router.refresh() はNext.jsのクライアントルーターが処理する前に
+              // 画面上の他のプリフェッチトラフィックと競合し、表示だけ古いまま
+              // 変わらなくなる事例が確認された。ブラウザのフルリロードで確実に
+              // 最新状態を表示する（件数メッセージを読めるよう少し待ってから）。
+              setTimeout(() => window.location.reload(), 1200);
             }
           })
         }

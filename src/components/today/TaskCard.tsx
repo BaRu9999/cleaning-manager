@@ -2,7 +2,6 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Camera, Check, ChevronRight, Play } from "lucide-react";
 import {
   PHOTO_REQUIREMENT_LABELS,
@@ -41,7 +40,6 @@ export interface TaskCardData {
 }
 
 export function TaskCard({ task }: { task: TaskCardData }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // クリック直後に画面へ即反映（失敗時は自動でtask.statusへ戻る＝ロールバック）。
@@ -60,10 +58,18 @@ export function TaskCard({ task }: { task: TaskCardData }) {
       setOptimisticStatus("in_progress");
       try {
         const res = await startTaskAction(task.id);
-        if (!res.ok) setError(res.error);
-        // 失敗時も含め最新のサーバー状態を取得（他スタッフが先に処理した場合の
-        // 競合表示をそのまま反映し、楽観的状態を正しい値へ戻すため）
-        router.refresh();
+        // router.refresh() はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合し、更新自体は成功するのに表示だけ
+        // 古いまま変わらなくなる事例が確認された（MasterForm.tsxの保存時ハングと
+        // 同じ原因）。ブラウザのフルリロードで確実に最新状態を表示する
+        // （失敗時は他スタッフが先に処理した場合の競合表示を反映するため。
+        // エラーメッセージを読めるよう少し待ってから）。
+        if (!res.ok) {
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         // Server Action呼び出し自体の通信失敗（try/catchが無いとエラーバウンダリに
         // 画面ごと置き換わってしまうため、ここで捕まえてロールバックする）
@@ -81,8 +87,17 @@ export function TaskCard({ task }: { task: TaskCardData }) {
       // 「開始」を経由せず1タップで完了できる。
       try {
         const res = await completeTaskAction(task.id, {});
-        if (!res.ok) setError(res.error);
-        router.refresh();
+        // router.refresh() はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合し、完了自体は成功するのに表示だけ
+        // 古いまま変わらなくなる事例が確認された。ブラウザのフルリロードで
+        // 確実に最新状態を表示する（失敗時はエラーメッセージを読めるよう
+        // 少し待ってから）。
+        if (!res.ok) {
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

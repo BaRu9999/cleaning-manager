@@ -7,6 +7,13 @@ import { defineConfig, devices } from "@playwright/test";
  * アカウントでのログインを前提とする（globalSetup で storageState を作成）。
  * ローカルSupabaseが起動していない場合、globalSetup 内のログインが失敗し
  * 該当テストはエラーになる（本番環境に対しては一切実行されない）。
+ *
+ * サーバーは必ず scripts/e2e/with-e2e-env.ts 経由で起動する（`.env.e2e.local`
+ * のみを読み込み、ローカルSupabase以外への接続先なら起動前に拒否する）。
+ * `reuseExistingServer: true` で既存サーバーを再利用する場合も、
+ * globalSetup が診断エンドポイント（/api/_e2e/env-check）で実際の接続先を
+ * 別途検証するため、このガードを経由せず起動されたサーバーは拒否される
+ * （本番ビルドE2E実行時に本番Supabaseへ誤接続した事故の再発防止）。
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -19,7 +26,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run dev",
+    command: "npx tsx scripts/e2e/with-e2e-env.ts -- npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: true,
     timeout: 60_000,

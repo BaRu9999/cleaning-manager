@@ -36,9 +36,16 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getUser() はGoTrueサーバーへの実際のHTTP呼び出しを伴うため、一時的な通信不調・
+  // 空レスポンス（本番ではまれだがローカル検証環境で負荷が高いときに観測済み。
+  // 下流のSDKが応答をJSON.parseする際に未捕捉の例外になり、全リクエストが
+  // 500エラーで落ちていた）でも、未ログインと同じ扱いにして通常のリダイレクト判定へ
+  // フォールバックする（認証判定自体は変更しない。失敗時は「ログイン状態不明」ではなく
+  // 「未ログイン」として扱うため、保護ページは従来どおりログインへ弾かれる＝安全側）。
+  const user = await supabase.auth.getUser().then(
+    ({ data }) => data.user,
+    () => null,
+  );
 
   // 検証済みユーザーを後続の Server Component / Server Action へヘッダーで引き継ぐ。
   // 無ければ確実に削除する（クライアントが同名ヘッダーを送っても常にここで上書き/削除されるため、

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import type { ItemTiming } from "@/lib/cleaning/time-analysis";
 import { applyRecommendedEstimateAction } from "@/lib/data/time-analysis-actions";
 import { Alert } from "@/components/ui/Alert";
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 
 export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +25,7 @@ export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
     startTransition(async () => {
       const res = await applyRecommendedEstimateAction(item.masterId!, mid);
       if (!res.ok) setError(res.error);
-      else router.refresh();
+      else window.location.reload();
     });
   }
 

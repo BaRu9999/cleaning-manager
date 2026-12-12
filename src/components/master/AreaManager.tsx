@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import {
   deleteAreaAction,
@@ -33,7 +32,6 @@ export function AreaManager({
   categories: Cat[];
   areas: Area[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [newCat, setNewCat] = useState("");
@@ -44,9 +42,15 @@ export function AreaManager({
     startTransition(async () => {
       try {
         const res = await fn();
-        if (!res.ok) setError(res.error ?? "エラーが発生しました");
-        // 失敗時（競合含む）も最新のサーバー状態を取得し直す
-        router.refresh();
+        // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+        // 使わない。失敗時はリネーム途中の入力等を消さないためリロードせず、
+        // 成功時のみフルリロードで確実に最新状態を表示する。
+        if (!res.ok) {
+          setError(res.error ?? "エラーが発生しました");
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

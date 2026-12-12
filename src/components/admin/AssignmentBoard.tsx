@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Lock, Unlock, Wand2 } from "lucide-react";
 import { PRIORITY_LABELS, type Priority, type TaskStatus } from "@/config/constants";
 import { cn } from "@/lib/cn";
@@ -51,7 +50,6 @@ export function AssignmentBoard({
   tasks: AssignmentTask[];
   staffOptions: StaffOption[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -91,9 +89,15 @@ export function AssignmentBoard({
     startTransition(async () => {
       try {
         const res = await runAutoAssignAction(date);
-        if (!res.ok) setError(res.error);
-        else setMsg(`自動割当: ${res.data.assigned}件 割当（未割当 ${res.data.unassigned}件）`);
-        router.refresh();
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        setMsg(`自動割当: ${res.data.assigned}件 割当（未割当 ${res.data.unassigned}件）`);
+        // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+        // 呼ばない。フルリロードで確実に最新状態を表示する
+        // （件数メッセージを読めるよう少し待ってから）。
+        setTimeout(() => window.location.reload(), 1200);
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
@@ -107,9 +111,16 @@ export function AssignmentBoard({
       applyPatch({ type: "reassign", taskId, assigneeId: staffId || null, assigneeName });
       try {
         const res = await setTaskAssigneeAction(taskId, staffId || null);
-        if (!res.ok) setError(res.error);
-        // 失敗時（競合含む）も最新のサーバー状態を取得し直す（楽観的更新は自動でtasksへ戻る）
-        router.refresh();
+        // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+        // 呼ばない。フルリロードで確実に最新状態を表示する（失敗時も競合後の
+        // 最新状態を見せるため。楽観的更新は自動でtasksへ戻り、エラー
+        // メッセージを読めるよう少し待ってから）。
+        if (!res.ok) {
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
@@ -121,8 +132,15 @@ export function AssignmentBoard({
       applyPatch({ type: "lock", taskId, locked });
       try {
         const res = await setAssignmentLockAction(taskId, locked);
-        if (!res.ok) setError(res.error);
-        router.refresh();
+        // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+        // 呼ばない。フルリロードで確実に最新状態を表示する（エラーメッセージを
+        // 読めるよう失敗時は少し待ってから）。
+        if (!res.ok) {
+          setError(res.error);
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }

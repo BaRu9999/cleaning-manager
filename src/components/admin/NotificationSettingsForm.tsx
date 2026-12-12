@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   sendTestSlackAction,
   updateNotificationSettingsAction,
@@ -17,7 +16,6 @@ export function NotificationSettingsForm({
 }: {
   initial: NotificationSettings;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(
     null,
@@ -30,7 +28,9 @@ export function NotificationSettingsForm({
       if (!res.ok) setMsg({ tone: "danger", text: res.error });
       else {
         setMsg({ tone: "success", text: "保存しました" });
-        router.refresh();
+        // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+        // 呼ばない。フルリロードで確実に最新状態を表示する。
+        window.location.reload();
       }
     });
   }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Camera, Check, CircleSlash, Play, Wrench } from "lucide-react";
 import {
   MAX_PHOTOS_PER_TASK,
@@ -58,7 +57,6 @@ export function CompleteForm({
   areaId?: string | null;
   masterName?: string;
 }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
@@ -134,7 +132,13 @@ export function CompleteForm({
       }
     } finally {
       setUploading(false);
-      router.refresh();
+      // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+      // 他のプリフェッチトラフィックと競合し、失敗/成功に関わらず画面が固まる
+      // 事例が確認された（MasterForm.tsxの保存時ハングと同じ原因）。
+      // window.location.reload()等のフルリロードは備考・分数の未保存入力を
+      // 消してしまうため使えない。写真一覧は既にsetPhotosで反映済みのため
+      // このページの表示自体は正しく、呼ばない（操作履歴への反映は次回の
+      // 実際のページ遷移時に最新化される）。
     }
   }
 
@@ -143,8 +147,9 @@ export function CompleteForm({
       const res = await deletePhotoAction(id, taskId);
       if (!res.ok) setError(res.error);
       else {
+        // setPhotosで既にこのページの表示は反映済み（router.refresh()は上記と
+        // 同じ理由で呼ばない）。
         setPhotos((p) => p.filter((x) => x.id !== id));
-        router.refresh();
       }
     });
   }
@@ -156,8 +161,9 @@ export function CompleteForm({
       try {
         const res = await startTaskAction(taskId);
         if (!res.ok) setError(res.error);
-        // 失敗時も含め最新のサーバー状態を取得（競合時に楽観的状態を正しい値へ戻す）
-        router.refresh();
+        // router.refresh()は上記と同じ理由（プリフェッチ競合によるハング）で
+        // 呼ばない。備考・分数の未保存入力を消さないためフルリロードも使わない。
+        // 失敗時はuseOptimisticが次回レンダーで元のstatusへ自動的に戻る。
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
@@ -178,12 +184,18 @@ export function CompleteForm({
         });
         if (!res.ok) {
           setError(res.error);
-          // 競合等で失敗した場合も最新のサーバー状態（status/写真/コメント等）を
-          // 取得し直す。入力したコメント・分数はstateに残るため消えない。
-          router.refresh();
+          // router.refresh()は上記と同じ理由（プリフェッチ競合によるハング）で
+          // 呼ばない。入力したコメント・分数はstateに残るため、フルリロードで
+          // 消してしまうよりこのまま保持する方が安全（競合時の最新状態は次回の
+          // 実際のページ遷移で反映される）。
         } else {
-          router.push("/today");
-          router.refresh();
+          // router.push() はNext.jsのクライアントルーターが遷移を処理する前に
+          // 画面上の他のプリフェッチトラフィックと競合し、画面遷移だけが止まった
+          // まま戻らなくなる事例が確認された（MasterForm.tsxで実際に発生した事象と
+          // 同じ原因。完了自体は成功するため気付きにくい）。クライアントルーター
+          // 遷移に依存せず、ブラウザのフルナビゲーションで確実に遷移する
+          // （完了処理は既に完了済みのため、再読み込みで最新データが表示される）。
+          window.location.assign("/today");
         }
       } catch {
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");

@@ -29,6 +29,9 @@ function scheduleRow(masterId: string, s: ScheduleInput): Record<string, unknown
  * 清掃項目の新規作成 / 更新。payloadJson は MasterForm が組み立てた JSON 文字列。
  * 新規作成（id=null）は管理者または清掃リーダーが可能。既存項目の更新は管理者のみ
  * （RLS の cleaning_master_insert / _update ポリシーと対応、migration 0012）。
+ *
+ * 遷移は呼び出し元（MasterForm）がハードナビゲーションで行う（詳細は
+ * MasterForm.tsx のコメント参照）。このアクションは保存結果を返すのみ。
  * @param id 既存項目の ID（新規作成時は null）
  */
 export async function saveMasterAction(

@@ -127,8 +127,13 @@ export function MasterForm({
         setError(res.error);
         return;
       }
-      router.push("/admin/master");
-      router.refresh();
+      // router.push()・サーバー側 redirect() のいずれも、保存後にNext.jsの
+      // クライアントルーターが遷移を処理する前にこの画面上の他のプリフェッチ
+      // トラフィックと競合し、画面遷移だけが止まったまま戻らなくなる事例が
+      // 確認された（保存自体・DB更新は成功するため気付きにくい）。
+      // Next.jsのクライアントルーター遷移に依存せず、ブラウザのフルナビゲーション
+      // で確実に遷移する（保存は既に完了済みのため、再読み込みで最新データが表示される）。
+      window.location.assign("/admin/master");
     });
   }
 
