@@ -39,7 +39,7 @@
   RLS はデータ保護の最終防衛線、UI とサーバーガードは体験と早期拒否のため。
 - スタッフが自分を `admin` に昇格できないよう、`users` にロール改変防止トリガーを張る。
 - `users.has_login`（既定 true）が false の行は「シフト連携のみ」＝ `auth.users` に対応行が無く
-  ログイン・LINE通知の対象外。清掃の自動割当・出勤登録の母集団としてのみ使う（§9-C）。
+  ログインの対象外。清掃の自動割当・出勤登録の母集団としてのみ使う（§9-C）。
 - 例外的に `/reports`（完了レポートPDF、§5-C）、`/today` の「＋臨時の清掃を追加（手動）」
   （`AddManualTask` / `createManualTaskAction`）、`/admin/master` の新規項目登録
   （`saveMasterAction` の `id=null` 時）は `role` ではなく `job_title` も見て許可する
@@ -66,7 +66,7 @@
 | `cleaning_tasks` | 実績 | Cron が日次生成する当日タスク。状態機械を持つ |
 | `cleaning_logs` | 実績 | タスクの状態変化（開始/完了/スキップ/差戻し）の追記専用ログ |
 | `cleaning_photos` | 実績 | 完了時の写真（Storage パス）。タスク/ログに紐付く |
-| `notification_settings` | 設定 | 他システム（棚卸し管理等）と共有の可能性がある旧テーブル。現在は LINE 関連の `line_*` 列のみ清掃が使用 |
+| `notification_settings` | 設定 | 他システム（棚卸し管理等）と共有の旧テーブル。LINE廃止（Phase 5）に伴い清掃は読み書きしない |
 | `cleaning_notification_settings` | 設定 | **清掃専用**。Slack Webhook・各通知のオンオフ・最終送信日（二重送信ガード）。他システムと共有しない（§9-D） |
 | `store_settings` | 設定 | 店名・営業時間・時間帯定義（営業前/アイドル/閉店作業…）・ポジション一覧 |
 | `daily_staffing` | 実績 | 当日の出勤スタッフ（`positions[]` で兼務対応）。清掃自動割当・出勤ゲートの母集団 |
@@ -198,31 +198,15 @@
 - Slack設定（Webhook URL・有効/無効・通知種別・送信済み日時）は `cleaning_notification_settings`
   （清掃専用、§9-D）。旧 `notification_settings` は読み書きしない。
 
-## 9-B. LINE 通知（役職別・担当者個別）＋ LIFF
+## 9-B. LINE 連携機能の廃止（Phase 5）
 
-詳細は `README.md` §5-B。要点のみ:
+LINE公式アカウント連携・LIFF（ID トークン検証・役職別通知・出勤ゲート等、旧 `src/lib/line/`・
+`src/lib/liff/` 一式）は **完全に廃止済み**。API・画面・Cron・lib を削除し、旧 `/liff/*`
+`/api/liff/*` `/api/line/*` は 404/410（詳細は `docs/SECURITY.md`「LINE 連携機能の廃止」）。
+通知はSlack（§9-A）に一本化した。
 
-- `staff_line_accounts`（`line_user_id` UNIQUE）で LINE ↔ staff を紐付け。登録は LIFF で
-  **ID トークンをサーバー検証**（`src/lib/liff/session.ts` / `src/lib/line/verify.ts`）。
-  クライアントの userId は信用しない。unfollow は `is_active=false` のみ。
-- 純ロジック `src/lib/line/`: `visibility`（役職の閲覧範囲）/ `recipients`（誰に・どの種別。
-  **1 `line_user_id` 1通に集約**＝担当者本人かつリーダーでも二重送信しない）/ `messages`（テキスト）/
-  `flex`（Flex Message）/ `dispatch`（`notification_logs.dedupe_key` で重複防止 → push）。
-- 通知種別 = `morning` / `progress` / `pending` / `overdue` / `closing`。役職 × 種別の ON/OFF は
-  `notification_settings.line_role_prefs`（管理画面のマトリクス）。
-  - `morning`: staff=自分の担当（Flex）/ leader・manager=全体スケジュール（担当・期限・状態）
-  - `progress`: 予定/完了/未実施/完了率 ＋ 未実施一覧。設定時刻（`line_progress_times`）に配信
-  - `pending`: 期限前（`line_reminder_offsets`）の未着手を担当者へ / leader へはまとめ
-  - `overdue`: `status=overdue` を担当者へ / leader へはまとめ
-  - `closing`: 店舗全体レポート
-- **出勤ゲート**: `staff` / `cleaning_leader` / `hall_leader` は対象日の `daily_staffing` に
-  出勤登録があるスタッフだけへ送る（`isOnDutyForNotification()`、`recipients.ts`）。`manager` は
-  常時対象。対象日の `daily_staffing` が0件（未設定）なら制限せず全員へ送る＝フェイルオープン。
-- Cron: `line-morning` / `line-progress` / `line-reminder`（30分毎、設定時刻に一致で発火）＋
-  `slack-closing-summary` が LINE の `closing` も送る。
-- LIFF: `/liff/register`（スタッフ選択 or コード）、`/liff/today`（本人の当日タスクのみ・進捗・
-  開始/完了・写真はクライアント縮小 → サーバーが service_role で Storage 保存）。
-  1件完了ごとの LINE は送らず、全完了時のみ LIFF 内に完了メッセージ。
+`staff_line_accounts` テーブル・過去の `notification_logs` 配信履歴は物理削除せず保持（将来の
+削除候補リストは別途管理）。読み書きは管理者のみ（`0014_line_feature_lockdown.sql`）。
 
 ## 9-C. シフトCSV連携とシフト連携のみのスタッフ
 
@@ -237,14 +221,14 @@
   手動「自動割当」ボタンは不要になる。出勤スタッフが無い日は割当をスキップするだけで
   タスク生成自体は失敗しない（フェイルオープン）。手動割当ボタン（`runAutoAssignAction`）も
   同じ `runAutoAssign()` を呼ぶため、割当ロジックは1箇所のみ（`assign.ts`）。
-- **LINE通知の対象は店長・管理者・ホール/清掃リーダーなど少数**という前提のため、
-  シフトCSVの氏名が既存スタッフに一致しない場合は既定で
+- シフトCSVの氏名が既存スタッフに一致しない場合は既定で
   **`users.has_login = false` の行として自動登録**する（`role='staff'`, `active=true`）。
-  ログインアカウント（`auth.users`）は作らないため、LINE連携・アプリログインの対象にはならない。
+  ログインアカウント（`auth.users`）は作らないため、アプリログインの対象にはならない
+  （LINE連携は Phase 5 で廃止済み、§9-B）。
   `daily_staffing.user_id` / `cleaning_tasks.assignee_id` はどちらも同じ `users.id` を指すため、
   登録済み・シフト連携のみを区別せず自動割当（`src/lib/cleaning/assign.ts`）に使える。
-- `/admin/staff` の「LINE未連携」警告・件数は `has_login=true` の行のみを対象にする
-  （シフト連携のみのスタッフを「未連携」として誤警告しないため）。
+- `/admin/staff` は `has_login=false` の行に「シフト連携のみ」バッジを表示し、権限（role）変更欄を
+  無効化する（`StaffManager.tsx`。アプリログインの対象ではないため）。
 - 自動割当は `daily_staffing.start_time`/`end_time`（シフトの勤務時間）も候補判定に使う
   （`assign.ts` の `isDuringShift()`）。タスクの期限（`cleaning_tasks.due_at` → `AssignTask.
   dueTime`、JST "HH:MM"）にその時刻勤務していないスタッフは候補から除外し、既存の固定担当も
@@ -263,17 +247,14 @@ Webhook URLを保存した瞬間に他システムの設定まで書き換わっ
   `notify_closing_summary` / `last_daily_plan_on` / `last_closing_summary_on` を持つ。
   RLSは旧テーブルと同じ方針（参照・変更とも管理者のみ）。
 - `getNotificationSettings()` / `getNotificationSettingsAdmin()`
-  （`src/lib/data/settings.ts`）は **2つのテーブルを読んでマージ**する:
-  Slack関連は `cleaning_notification_settings`、LINE関連（`line_*`）は旧 `notification_settings`
-  から読む。LINE列は清掃専用の列のため、こちらは引き続き旧テーブルに残している
-  （移動対象を増やすとかえって影響範囲が広がるため）。`cleaning_notification_settings` の行が
-  無い場合は「Slack無効」の安全な既定値を返し、旧テーブルの共有設定へはフォールバックしない。
+  （`src/lib/data/settings.ts`）は `cleaning_notification_settings` のみを読む（LINE廃止に伴い
+  旧 `notification_settings` の読み取りは撤去済み、Phase 5）。行が無い場合は「Slack無効」の
+  安全な既定値を返す。
 - 設定保存・テスト送信（`updateNotificationSettingsAction` / `sendTestSlackAction`）と
   Cronの送信済み日時の記録（`slack-daily-plan` / `slack-closing-summary`）は
-  すべて `cleaning_notification_settings` のみを読み書きする。LINE設定の保存・テスト送信
-  （`updateLineSettingsAction` / `sendTestLineAction`）は変更なし（引き続き旧テーブル）。
+  すべて `cleaning_notification_settings` のみを読み書きする。
 - 回帰テスト: `src/lib/data/notification-isolation.test.ts`
-  （清掃のSlack設定変更が他システムの行に影響しないこと、LINE設定が引き続き動くことを確認）。
+  （清掃のSlack設定変更が旧 `notification_settings`（他システム共有）の行に影響しないことを確認）。
 
 ## 9-E. 未実施タスクの繰越（手動・自動）
 
@@ -297,20 +278,35 @@ Webhook URLを保存した瞬間に他システムの設定まで書き換わっ
   Cronが同日に再実行されても同じ元タスクから二重に繰越を作らない（アプリ側の事前チェックと
   DB制約の二重防御）。担当者は繰り越した後、既存の自動割当（§8）が出勤状況に応じて
   再配分する（担当を引き継いだ人がその日出勤していなければ別の人に回る）。
-- **繰越チェーンの自動完了**（今回追加）: 週1回などの低頻度清掃が `pending`/`overdue` のまま
+- **繰越チェーンの自動完了**: 週1回などの低頻度清掃が `pending`/`overdue` のまま
   自動繰越を何日も重ねた場合、完了するのは鎖の末端（最新の1件）だけで、それ以前の繰越元
   タスクは `overdue` のまま残る。`src/lib/cleaning/stats.ts` の集計（`overallCompletion` /
   `missRanking` 等）は状態列を直接見るだけの純関数のため、これを放置すると
-  「同じ清掃が複数回未実施」としてダブルカウントされてしまう。これを防ぐため、
-  `completeTaskAction`（`task-actions.ts`）がタスクを `done` にした直後、その
-  `origin_task_id` を遡り（`resolveCarryOverChain()`、`run-carry-over.ts`）、まだ
-  `done`/`skipped` でない繰越元タスクも同じ完了時刻・完了者でまとめて `done` にする
-  （`was_overdue=true` も設定）。すでに `done`/`skipped` な祖先に当たった時点で停止（誤って
-  上書きしない）。各段に `cleaning_logs` へ `action='complete_via_carry_over'` を1行追加し、
+  「同じ清掃が複数回未実施」としてダブルカウントされてしまう。
+  **（Phase 6で変更）** 以前は `completeTaskAction` がRPC呼び出し成功後に別トランザクションの
+  TypeScriptループ（`resolveCarryOverChain()`）で祖先を遡っていたが、RPC直接呼び出し（Direct API
+  経由でServer Actionを迂回する操作）では祖先解決がスキップされてしまう、かつ途中失敗時に
+  「ログ登録だけ漏れる」等の不整合が起き得た。現在は `complete_cleaning_task` RPC
+  （`0016_phase6_hardening_additive.sql`）本体に祖先チェーンの歩行・一括完了・ログ登録を統合し、
+  主タスクの完了と同一トランザクションで実行する（RPCの直接呼び出しでも必ず祖先解決される。
+  途中で失敗すれば全体がロールバックされ「一部だけ完了」という中間状態が残らない）。
+  歩行ロジックも同時に修正: 既に `done` の祖先に当たっても**そこで停止せず**、その祖先自身の
+  `origin_task_id` を辿って先へ進む（以前は部分失敗からの再試行時に、既に完了済みの祖先で
+  チェーンが止まってしまい、それより先の祖先が永久に取り残されるバグがあった）。一方、
+  `skipped` の祖先に当たった時点では**停止**し、上書きしない（スタッフ・管理者が明示的に
+  「実施不可」と判断した履歴は後続の完了操作で消さない）。各段に `cleaning_logs` へ
+  `action='complete_via_carry_over'` を1行追加（`was_overdue=true` も設定）、
   「なぜ過去の日付が完了扱いになっているか」を履歴に残す（`LogTimeline` に表示ラベルあり）。
-  `cleaning_logs.action` のCHECK制約を migration `0013` で拡張。
-  手動スキップ時の繰越（`skipTaskAction` の `carryOver`オプション）は対象外（今回の要望は
-  「繰り越して完了した場合」のみのため、スキップで終わったチェーンは変更していない）。
+- **繰越（スキップ側）の再処理キュー**: 「実施不可」フォームで「翌日に繰り越す」を選んだ場合
+  （`skipTaskAction` の `carryOver` オプション）は、`willRecurNaturally` 等の再帰判定が複雑な
+  純TypeScript実装（SQLへの二重実装は追従漏れのリスクが高いため意図的に避けている）のため、
+  繰越タスクの新規作成自体はPL/pgSQL化していない。代わりに `skip_cleaning_task` RPCが
+  同一トランザクションで `cleaning_tasks.carry_over_pending=true` を立て、直後にTypeScript側で
+  繰越タスク作成を試みる（ベストエフォート）。何らかの理由でこのベストエフォート処理が失敗しても、
+  `carry_over_pending=true` が永続化されているため消えない。夜間 `generate-tasks` Cronの
+  `runAutoCarryOver()`（`run-carry-over.ts`）が、前日 `pending`/`overdue` のタスクに加えて
+  `skipped & carry_over_pending=true` のタスクも毎晩スキャンし、未処理分を自動的に再試行する
+  （永続的な再処理キュー。成功したら都度 `carry_over_pending=false` に戻す）。
 
 ## 9-F. 前倒し消化（`src/lib/cleaning/pull-forward.ts`）
 
@@ -381,7 +377,7 @@ PDF自体の内容・レイアウトは変更していない。
   各日付行を `${siteUrl}/reports/[date]` へのハイパーリンク注釈にする方式を採った
   （PDFを開いた人がタップ/クリックするとブラウザで `/reports/[date]` が開く。ログインが必要）。
   `siteUrl` は `buildCleaningReport()` の必須引数として渡す（`getSiteUrl()`、`src/lib/env.ts`。
-  既存のLINE/Slack通知リンクと同じ関数を再利用）。日別行は対象期間の全日（`dateRange()`、
+  既存のSlack通知リンクと同じ関数を再利用）。日別行は対象期間の全日（`dateRange()`、
   タスクが0件の日も含む）を表示する。
 - **コピペ用報告文**（週次・月次カードそれぞれに表示）: LINE・チャット等にそのまま貼れる
   定型文を自動生成する。純関数 `buildReportText()`（`src/lib/reports/report-text.ts`）が

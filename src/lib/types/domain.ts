@@ -9,7 +9,6 @@ import type {
   EquipmentStatus,
   Frequency,
   JobTitle,
-  LineRolePrefs,
   PhotoRequirement,
   Priority,
   Role,
@@ -25,7 +24,6 @@ export type {
   EquipmentStatus,
   Frequency,
   JobTitle,
-  LineRolePrefs,
   PhotoRequirement,
   Priority,
   Role,
@@ -44,26 +42,12 @@ export interface UserProfile {
   position: string | null;
   phone: string | null;
   active: boolean;
-  staffCode: string | null;
   /** null = 全カテゴリー閲覧可 */
   visibleCategoryIds: string[] | null;
-  /** staff_line_accounts の JOIN で埋まる（無ければ null / false） */
-  lineUserId: string | null;
-  lineLinked: boolean;
-  /** false = シフトCSV連携のみで作成された行（ログイン・LINE通知は利用不可） */
+  /** false = シフトCSV連携のみで作成された行（ログイン不可） */
   hasLogin: boolean;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface StaffLineAccount {
-  id: string;
-  staffId: string;
-  lineUserId: string;
-  lineDisplayName: string | null;
-  isActive: boolean;
-  registeredAt: string;
-  blockedAt: string | null;
 }
 
 export interface CleaningCategory {
@@ -208,23 +192,6 @@ export interface NotificationSettings {
   notifyClosingSummary: boolean;
   lastDailyPlanOn: string | null;
   lastClosingSummaryOn: string | null;
-  // --- LINE ---
-  lineEnabled: boolean;
-  lineChannelAccessToken: string | null;
-  lineChannelSecret: string | null;
-  /** 朝の清掃予定通知の時刻 "HH:MM" */
-  lineMorningTime: string;
-  /** 途中進捗通知の時刻（複数可） */
-  lineProgressTimes: string[];
-  /** 未実施通知（期限前リマインド）の分オフセット。負=前 / 0=時刻 / 正=後 */
-  lineReminderOffsets: number[];
-  /** 閉店後レポートの時刻 "HH:MM" */
-  lineClosingTime: string;
-  /** 役職 × 通知種別（morning/progress/pending/overdue/closing）の受信可否 */
-  lineRolePrefs: LineRolePrefs;
-  lastLineMorningOn: string | null;
-  lastLineProgressAt: string | null;
-  lastLineClosingOn: string | null;
 }
 
 export interface StoreSettings {

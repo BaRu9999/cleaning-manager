@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   deleteMasterAction,
@@ -17,16 +16,21 @@ export function MasterRowActions({
   active: boolean;
   name: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [err, setErr] = useState<string | null>(null);
+
+  // router.refresh() はNext.jsのクライアントルーターが処理する前に画面上の
+  // 他のプリフェッチトラフィックと競合し、更新処理自体（DB側）は成功するのに
+  // 一覧の表示だけが古いまま変わらなくなる事例が確認された
+  // （MasterForm.tsxの保存時ハングと同じ原因）。クライアントルーターの
+  // 再検証に依存せず、ブラウザのフルリロードで確実に最新状態を表示する。
 
   function toggleActive() {
     setErr(null);
     startTransition(async () => {
       const res = await setMasterActiveAction(id, !active);
       if (!res.ok) setErr(res.error);
-      else router.refresh();
+      else window.location.reload();
     });
   }
 
@@ -37,7 +41,7 @@ export function MasterRowActions({
     startTransition(async () => {
       const res = await deleteMasterAction(id);
       if (!res.ok) setErr(res.error);
-      else router.refresh();
+      else window.location.reload();
     });
   }
 

@@ -3,8 +3,6 @@
  * 実行: Vercel Cron "0 23 * * *"（= JST 08:00）。
  * 認証: Authorization: Bearer ${CRON_SECRET}
  *
- * スタッフへの役職別 LINE 個別通知は /api/cron/line-morning（既定 09:30）で行う。
- *
  * クエリ: dry=1（送信しない） / force=1（二重送信ガード無視） / date=YYYY-MM-DD
  */
 

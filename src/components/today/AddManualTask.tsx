@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   TIME_SLOTS,
   TIME_SLOT_LABELS,
@@ -20,7 +19,6 @@ export function AddManualTask({
   masters: { id: string; name: string }[];
   users: { id: string; name: string }[];
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +55,11 @@ export function AddManualTask({
       });
       if (!res.ok) setError(res.error);
       else {
-        setOpen(false);
-        setMasterId("");
-        router.refresh();
+        // router.refresh() はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合し、追加自体は成功するのに一覧の表示
+        // だけが古いまま変わらなくなる事例が確認された（MasterForm.tsxの保存時
+        // ハングと同じ原因）。ブラウザのフルリロードで確実に最新状態を表示する。
+        window.location.reload();
       }
     });
   }

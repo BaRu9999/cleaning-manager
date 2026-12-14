@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { setDailyStaffingAction } from "@/lib/data/staffing-actions";
 import { cn } from "@/lib/cn";
 import { Alert } from "@/components/ui/Alert";
@@ -41,7 +40,6 @@ export function StaffingEditor({
   initial: StaffingRow[];
   positions: string[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -98,8 +96,14 @@ export function StaffingEditor({
       const res = await setDailyStaffingAction(
         JSON.stringify({ workDate, entries }),
       );
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      // router.refresh()はプリフェッチ競合でハングする事例が確認されたため
+      // 呼ばない。失敗時は入力済みの出勤編集内容（rows）を消さないためリロード
+      // せず、成功時のみフルリロードで確実に最新状態を表示する。
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      window.location.reload();
     });
   }
 

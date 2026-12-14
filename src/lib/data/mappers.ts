@@ -7,6 +7,7 @@ import type {
   EquipmentSeverity,
   EquipmentStatus,
   Frequency,
+  JobTitle,
   PhotoRequirement,
   Priority,
   Role,
@@ -15,27 +16,18 @@ import type {
 } from "@/config/constants";
 import {
   CATEGORY_SIDES,
-  DEFAULT_LINE_CLOSING_TIME,
-  DEFAULT_LINE_MORNING_TIME,
-  DEFAULT_LINE_PROGRESS_TIMES,
-  DEFAULT_LINE_REMINDER_OFFSETS,
-  DEFAULT_LINE_ROLE_PREFS,
   DEFAULT_POSITIONS,
   DEFAULT_TIME_SLOTS,
   EQUIPMENT_SEVERITIES,
   EQUIPMENT_STATUSES,
   FREQUENCIES,
   JOB_TITLES,
-  LINE_NOTIFY_TYPES,
   PHOTO_REQUIREMENTS,
   PRIORITIES,
   ROLES,
   SKIP_REASON_CODES,
   TASK_STATUSES,
   TIME_SLOTS,
-  type JobTitle,
-  type LineNotifyType,
-  type LineRolePrefs,
 } from "@/config/constants";
 import type {
   CleaningArea,
@@ -110,11 +102,6 @@ function embeddedField(v: unknown, field: string): string | null {
 // ---------------------------------------------------------------------------
 export function mapUserProfile(row: Row): UserProfile {
   const visible = row.visible_category_ids;
-  // staff_line_accounts の埋め込み（配列 or オブジェクト）
-  const laRaw = row.line_account;
-  const la = (Array.isArray(laRaw) ? laRaw[0] : laRaw) as Row | null | undefined;
-  const lineUserId =
-    la && la.is_active !== false ? strOrNull(la.line_user_id) : null;
   return {
     id: str(row.id),
     email: strOrNull(row.email),
@@ -124,27 +111,12 @@ export function mapUserProfile(row: Row): UserProfile {
     position: strOrNull(row.position),
     phone: strOrNull(row.phone),
     active: bool(row.active),
-    staffCode: strOrNull(row.staff_code),
     visibleCategoryIds: Array.isArray(visible)
       ? visible.map((v) => str(v)).filter(Boolean)
       : null,
-    lineUserId,
-    lineLinked: lineUserId != null,
     hasLogin: bool(row.has_login, true),
     createdAt: str(row.created_at),
     updatedAt: str(row.updated_at),
-  };
-}
-
-export function mapStaffLineAccount(row: Row) {
-  return {
-    id: str(row.id),
-    staffId: str(row.staff_id),
-    lineUserId: str(row.line_user_id),
-    lineDisplayName: strOrNull(row.line_display_name),
-    isActive: bool(row.is_active, true),
-    registeredAt: str(row.registered_at),
-    blockedAt: strOrNull(row.blocked_at),
   };
 }
 
@@ -318,50 +290,8 @@ export function mapPhoto(row: Row): CleaningPhoto {
   };
 }
 
-function parseRolePrefs(v: unknown): LineRolePrefs {
-  const base: LineRolePrefs = JSON.parse(JSON.stringify(DEFAULT_LINE_ROLE_PREFS));
-  if (!v || typeof v !== "object") return base;
-  const src = v as Record<string, unknown>;
-  for (const job of JOB_TITLES) {
-    const row = src[job];
-    if (!row || typeof row !== "object") continue;
-    for (const t of LINE_NOTIFY_TYPES) {
-      const val = (row as Record<string, unknown>)[t];
-      if (typeof val === "boolean") base[job as JobTitle][t as LineNotifyType] = val;
-    }
-  }
-  return base;
-}
-
-const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-function parseHHMM(v: unknown, fallback: string): string {
-  const s = str(v).slice(0, 5);
-  return HHMM_RE.test(s) ? s : fallback;
-}
-function parseHHMMList(v: unknown, fallback: string[]): string[] {
-  if (!Array.isArray(v)) return [...fallback];
-  const out = v.map((s) => str(s).slice(0, 5)).filter((s) => HHMM_RE.test(s));
-  return out.length > 0 ? [...new Set(out)].sort() : [...fallback];
-}
-function parseOffsets(v: unknown): number[] {
-  if (!Array.isArray(v)) return [...DEFAULT_LINE_REMINDER_OFFSETS];
-  const out = v
-    .map((n) => Math.trunc(Number(n)))
-    .filter((n) => Number.isFinite(n) && n >= -720 && n <= 720);
-  return out.length > 0 ? [...new Set(out)].sort((a, b) => a - b) : [...DEFAULT_LINE_REMINDER_OFFSETS];
-}
-
-/**
- * 清掃の通知設定は2テーブルにまたがる:
- *   - cleaningRow: cleaning_notification_settings（Slack・送信済み日時。清掃専用、必須）
- *   - lineRow: notification_settings（LINE関連列のみ使用。棚卸し等と共有だが line_* は
- *     清掃専用の列なので読むだけなら問題ない。未取得/null なら LINE は既定値扱い）
- */
-export function mapNotificationSettings(
-  cleaningRow: Row,
-  lineRow?: Row | null,
-): NotificationSettings {
-  const l = lineRow ?? {};
+/** 清掃の通知設定（Slack・送信済み日時）。cleaning_notification_settings のみを読む。 */
+export function mapNotificationSettings(cleaningRow: Row): NotificationSettings {
   return {
     slackEnabled: bool(cleaningRow.slack_enabled),
     slackWebhookUrl: strOrNull(cleaningRow.slack_webhook_url),
@@ -370,17 +300,6 @@ export function mapNotificationSettings(
     notifyClosingSummary: bool(cleaningRow.notify_closing_summary, true),
     lastDailyPlanOn: strOrNull(cleaningRow.last_daily_plan_on),
     lastClosingSummaryOn: strOrNull(cleaningRow.last_closing_summary_on),
-    lineEnabled: bool(l.line_enabled),
-    lineChannelAccessToken: strOrNull(l.line_channel_access_token),
-    lineChannelSecret: strOrNull(l.line_channel_secret),
-    lineMorningTime: parseHHMM(l.line_morning_time, DEFAULT_LINE_MORNING_TIME),
-    lineProgressTimes: parseHHMMList(l.line_progress_times, DEFAULT_LINE_PROGRESS_TIMES),
-    lineReminderOffsets: parseOffsets(l.line_reminder_offsets),
-    lineClosingTime: parseHHMM(l.line_closing_time, DEFAULT_LINE_CLOSING_TIME),
-    lineRolePrefs: parseRolePrefs(l.line_role_prefs),
-    lastLineMorningOn: strOrNull(l.last_line_morning_on),
-    lastLineProgressAt: strOrNull(l.last_line_progress_at),
-    lastLineClosingOn: strOrNull(l.last_line_closing_on),
   };
 }
 

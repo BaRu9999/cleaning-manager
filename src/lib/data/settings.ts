@@ -1,15 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  DEFAULT_LINE_CLOSING_TIME,
-  DEFAULT_LINE_MORNING_TIME,
-  DEFAULT_LINE_PROGRESS_TIMES,
-  DEFAULT_LINE_REMINDER_OFFSETS,
-  DEFAULT_LINE_ROLE_PREFS,
-  DEFAULT_POSITIONS,
-  DEFAULT_TIME_SLOTS,
-} from "@/config/constants";
+import { DEFAULT_POSITIONS, DEFAULT_TIME_SLOTS } from "@/config/constants";
 import { mapNotificationSettings, mapStoreSettings } from "./mappers";
 import type { NotificationSettings, StoreSettings } from "@/lib/types/domain";
 
@@ -40,22 +32,19 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
 
 /**
  * 通知設定（管理者のみ RLS 許可）。`cache()`: 同一リクエスト内の重複取得を防ぐ。
- * Slack関連は清掃専用の cleaning_notification_settings、LINE関連は notification_settings
- * （棚卸し等と共有、line_* 列は清掃専用）から読み、1つにまとめて返す。
- * cleaning_notification_settings の行が無ければ null（棚卸し側の共有設定へはフォールバックしない）。
+ * 清掃専用の cleaning_notification_settings のみを読む。
+ * 行が無ければ null（棚卸し側と共有する notification_settings へはフォールバックしない）。
  */
 export const getNotificationSettings = cache(
   async (): Promise<NotificationSettings | null> => {
     const supabase = await createClient();
-    const [{ data: cleaning, error }, { data: line }] = await Promise.all([
-      supabase.from("cleaning_notification_settings").select("*").eq("id", 1).maybeSingle(),
-      supabase.from("notification_settings").select("*").eq("id", 1).maybeSingle(),
-    ]);
+    const { data: cleaning, error } = await supabase
+      .from("cleaning_notification_settings")
+      .select("*")
+      .eq("id", 1)
+      .maybeSingle();
     if (error || !cleaning) return null;
-    return mapNotificationSettings(
-      cleaning as Record<string, unknown>,
-      line as Record<string, unknown> | null,
-    );
+    return mapNotificationSettings(cleaning as Record<string, unknown>);
   },
 );
 
@@ -68,18 +57,18 @@ export async function getStoreSettingsAdmin(): Promise<StoreSettings> {
 }
 
 /**
- * Cron 用: service_role で通知設定を取得。
- * Slack関連は清掃専用の cleaning_notification_settings、LINE関連は notification_settings
- * （棚卸し等と共有、line_* 列は清掃専用）から読み、1つにまとめて返す。
- * cleaning_notification_settings の行が無い場合は Slack 無効の既定値（棚卸し側の共有設定へは
+ * Cron 用: service_role で通知設定（Slack）を取得。
+ * 清掃専用の cleaning_notification_settings のみを読む。
+ * 行が無い場合は Slack 無効の既定値（棚卸し側と共有する notification_settings へは
  * フォールバックしない。Cron が誤って棚卸しの Webhook へ送らないようにするため）。
  */
 export async function getNotificationSettingsAdmin(): Promise<NotificationSettings> {
   const admin = createAdminClient();
-  const [{ data: cleaning }, { data: line }] = await Promise.all([
-    admin.from("cleaning_notification_settings").select("*").eq("id", 1).maybeSingle(),
-    admin.from("notification_settings").select("*").eq("id", 1).maybeSingle(),
-  ]);
+  const { data: cleaning } = await admin
+    .from("cleaning_notification_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
   if (!cleaning) {
     return {
       slackEnabled: false,
@@ -89,21 +78,7 @@ export async function getNotificationSettingsAdmin(): Promise<NotificationSettin
       notifyClosingSummary: true,
       lastDailyPlanOn: null,
       lastClosingSummaryOn: null,
-      lineEnabled: false,
-      lineChannelAccessToken: null,
-      lineChannelSecret: null,
-      lineMorningTime: DEFAULT_LINE_MORNING_TIME,
-      lineProgressTimes: [...DEFAULT_LINE_PROGRESS_TIMES],
-      lineReminderOffsets: [...DEFAULT_LINE_REMINDER_OFFSETS],
-      lineClosingTime: DEFAULT_LINE_CLOSING_TIME,
-      lineRolePrefs: JSON.parse(JSON.stringify(DEFAULT_LINE_ROLE_PREFS)),
-      lastLineMorningOn: null,
-      lastLineProgressAt: null,
-      lastLineClosingOn: null,
     };
   }
-  return mapNotificationSettings(
-    cleaning as Record<string, unknown>,
-    line as Record<string, unknown> | null,
-  );
+  return mapNotificationSettings(cleaning as Record<string, unknown>);
 }

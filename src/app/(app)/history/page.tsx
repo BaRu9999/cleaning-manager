@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Camera, MessageSquare } from "lucide-react";
 import { requireMember } from "@/lib/auth/guard";
 import { getHistory, type HistoryFilters } from "@/lib/data/tasks";
 import { listAreas, listAssignableUsers, listCategories, listMasters } from "@/lib/data/masters";
@@ -102,8 +103,9 @@ export default async function HistoryPage({
                       {t.actualMinutes != null ? ` ・ ${t.actualMinutes}分` : ""}
                     </div>
                     {t.comment ? (
-                      <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                        💬 {t.comment}
+                      <p className="mt-1 flex items-start gap-1 line-clamp-2 text-xs text-slate-600">
+                        <MessageSquare className="h-3.5 w-3.5 shrink-0 translate-y-0.5" aria-hidden />
+                        {t.comment}
                       </p>
                     ) : null}
                     {t.skipReason ? (
@@ -113,8 +115,9 @@ export default async function HistoryPage({
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge status={t.status} />
                     {t.photoCount > 0 ? (
-                      <span className="text-[11px] font-bold text-slate-500">
-                        📷 {t.photoCount}
+                      <span className="flex items-center gap-0.5 text-[11px] font-bold text-slate-500">
+                        <Camera className="h-3 w-3" aria-hidden />
+                        {t.photoCount}
                       </span>
                     ) : null}
                   </div>

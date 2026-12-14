@@ -16,19 +16,26 @@
     "test:watch": "vitest",
     "seed": "tsx scripts/seed.ts",
     "seed:production-cleaning": "tsx scripts/seed-production-cleaning.ts",
-    "set-admin": "tsx scripts/set-admin.ts"
+    "set-admin": "tsx scripts/set-admin.ts",
+    "e2e": "playwright test",
+    "e2e:build": "tsx scripts/e2e/with-e2e-env.ts -- npm run build",
+    "e2e:start": "tsx scripts/e2e/with-e2e-env.ts -- npm run start"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
     "@supabase/ssr": "0.12.5",
     "@supabase/supabase-js": "2.114.0",
+    "clsx": "2.1.1",
+    "lucide-react": "0.549.0",
     "next": "15.5.25",
     "noto-sans-cjk-jp": "^1.0.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "tailwind-merge": "3.4.0",
     "zod": "4.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.56.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.2.18",

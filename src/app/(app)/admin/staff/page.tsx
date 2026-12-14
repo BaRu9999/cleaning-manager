@@ -20,7 +20,7 @@ export default async function StaffPage() {
     <div>
       <PageHeader
         title="スタッフ管理"
-        description="スタッフの承認・役職（一般/清掃リーダー/ホールリーダー/店長）・担当ポジション・LINE 連携状況を管理します。LINE 未連携のスタッフには通知が届きません。"
+        description="スタッフの承認・役職（一般/清掃リーダー/ホールリーダー/店長）・担当ポジションを管理します。"
       />
       <StaffManager
         meId={me.id}
@@ -36,9 +36,7 @@ export default async function StaffPage() {
             jobTitle: s.jobTitle,
             position: s.position,
             active: s.active,
-            staffCode: s.staffCode,
             visibleCategoryIds: s.visibleCategoryIds,
-            lineLinked: s.lineLinked,
             hasLogin: s.hasLogin,
             todayAssigned: c.assigned,
             todayDone: c.done,

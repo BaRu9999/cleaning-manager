@@ -6,19 +6,24 @@ import { cn } from "@/lib/cn";
 
 /**
  * 月間カレンダーグリッド（`/admin/calendar` と `/reports` で共用）。
- * 日付セルのリンク先だけ呼び出し側が決める（`dateHref`）。
+ * 日付セルのリンク先は `basePath`（例: "/admin/calendar"）+ 日付で組み立てる。
+ * 以前は呼び出し側が関数 `dateHref` を渡す設計だったが、Server Component から
+ * Client Component（CalendarView）へ関数props を渡すと
+ * 「Functions cannot be passed directly to Client Components」エラーになるため、
+ * シリアライズ可能な文字列propに変更した。
  */
 export function MonthCalendarGrid({
   month,
   tasks,
   today,
-  dateHref,
+  basePath,
 }: {
   /** `YYYY-MM` */
   month: string;
   tasks: StatTask[];
   today: string;
-  dateHref: (date: string) => string;
+  /** 日付セルのリンク先プレフィックス（例: "/admin/calendar" → `/admin/calendar/2026-12-05`） */
+  basePath: string;
 }) {
   const first = `${month}-01`;
   const byDate = new Map<string, StatTask[]>();
@@ -63,7 +68,7 @@ export function MonthCalendarGrid({
           return (
             <Link
               key={date}
-              href={dateHref(date)}
+              href={`${basePath}/${date}`}
               className={cn(
                 "aspect-square rounded-lg border p-1 text-left",
                 tone,

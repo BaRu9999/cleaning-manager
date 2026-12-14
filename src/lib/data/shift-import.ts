@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** 未解決の氏名マッピング選択肢: 新規スタッフとして自動登録（ログイン・LINE通知なし） */
+/** 未解決の氏名マッピング選択肢: 新規スタッフとして自動登録（シフト連携のみ・ログイン不可） */
 export const NEW_STAFF_SENTINEL = "__new_staff__";
 
 export interface StaffOption {

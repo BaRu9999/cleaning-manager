@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -10,7 +10,6 @@ import { Field, TextInput } from "@/components/ui/Field";
 type Mode = "password" | "magic" | "signup";
 
 export function LoginForm() {
-  const router = useRouter();
   const params = useSearchParams();
   const redirectTo = params.get("redirect") ?? "/today";
 
@@ -55,8 +54,12 @@ export function LoginForm() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        router.replace(redirectTo);
-        router.refresh();
+        // router.replace()+router.refresh() はNext.jsのクライアントルーターが
+        // 処理する前に画面上の他のプリフェッチトラフィックと競合し、ログイン自体は
+        // 成功するのに画面遷移だけが止まったまま戻らなくなる事例が確認された
+        // （MasterForm.tsxの保存時ハングと同じ原因）。ブラウザのフルナビゲーション
+        // で確実に遷移する（新しいセッションCookieを確実に反映させる意味もある）。
+        window.location.replace(redirectTo);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "処理に失敗しました。");

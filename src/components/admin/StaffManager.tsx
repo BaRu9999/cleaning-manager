@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { UserX } from "lucide-react";
 import {
   JOB_TITLES,
   JOB_TITLE_LABELS,
@@ -11,14 +11,15 @@ import {
 import { cn } from "@/lib/cn";
 import {
   setStaffActiveAction,
-  setStaffCodeAction,
   setStaffJobTitleAction,
   setStaffPositionAction,
   setStaffRoleAction,
   setStaffVisibleCategoriesAction,
 } from "@/lib/data/staff-actions";
 import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { Select } from "@/components/ui/Field";
 
 interface StaffRow {
@@ -29,9 +30,7 @@ interface StaffRow {
   jobTitle: string;
   position: string | null;
   active: boolean;
-  staffCode: string | null;
   visibleCategoryIds: string[] | null;
-  lineLinked: boolean;
   hasLogin: boolean;
   todayAssigned: number;
   todayDone: number;
@@ -48,34 +47,38 @@ export function StaffManager({
   categories: { id: string; name: string }[];
   meId: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [confirmingDisable, setConfirmingDisable] = useState<StaffRow | null>(null);
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
     startTransition(async () => {
-      const res = await fn();
-      if (!res.ok) setError(res.error ?? "エラー");
-      else router.refresh();
+      try {
+        const res = await fn();
+        // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+        // 他のプリフェッチトラフィックと競合してハングする事例が確認されたため
+        // 使わず、ブラウザのフルリロードで確実に最新状態を表示する（失敗時も
+        // 競合後の最新状態を見せるため。エラーメッセージを読めるよう少し待ってから）。
+        if (!res.ok) {
+          setError(res.error ?? "エラー");
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        window.location.reload();
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   };
 
   const waiting = staff.filter((s) => !s.active);
   const activeStaff = staff.filter((s) => s.active);
-  // シフト連携のみ（ログイン不可）のスタッフは LINE 通知の対象外なので未連携カウントに含めない
-  const unlinked = activeStaff.filter((s) => s.hasLogin && !s.lineLinked).length;
 
   return (
     <div className="space-y-4">
       {error ? <Alert tone="danger">{error}</Alert> : null}
-
-      {unlinked > 0 ? (
-        <Alert tone="warning">
-          LINE 未連携のスタッフが <b>{unlinked}名</b> います（通知が届きません）。
-        </Alert>
-      ) : null}
 
       {waiting.length > 0 ? (
         <Card>
@@ -119,22 +122,11 @@ export function StaffManager({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-bold text-slate-800">{s.displayName}</span>
                         {isSelf ? <span className="text-xs text-slate-400">（自分）</span> : null}
-                        {s.hasLogin ? (
-                          <span
-                            className={cn(
-                              "rounded px-1.5 py-0.5 text-[10px] font-bold",
-                              s.lineLinked
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-red-100 text-red-700",
-                            )}
-                          >
-                            {s.lineLinked ? "LINE連携済" : "LINE未連携"}
-                          </span>
-                        ) : (
+                        {!s.hasLogin ? (
                           <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
                             シフト連携のみ
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <div className="mt-0.5 text-xs text-slate-500">
                         本日の担当 {s.todayAssigned}件 ・ 完了 {s.todayDone}/{s.todayAssigned}
@@ -142,17 +134,15 @@ export function StaffManager({
                     </div>
                     <button
                       disabled={pending || isSelf}
-                      onClick={() => {
-                        if (confirm(`${s.displayName} を無効化しますか？`))
-                          run(() => setStaffActiveAction(s.id, false));
-                      }}
-                      className="tap shrink-0 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-40"
+                      onClick={() => setConfirmingDisable(s)}
+                      className="tap flex shrink-0 items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-40"
                     >
+                      <UserX className="h-3.5 w-3.5" aria-hidden />
                       無効化
                     </button>
                   </div>
 
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <Select
                       value={s.jobTitle}
                       disabled={pending}
@@ -201,39 +191,12 @@ export function StaffManager({
 
                   {open ? (
                     <div className="mt-2 space-y-3 rounded-lg bg-slate-50 p-2.5">
-                      {s.hasLogin ? (
-                        <div>
-                          <p className="mb-1 text-xs font-bold text-slate-500">
-                            LINE 連携コード（LIFF が使えないスタッフ用。LINE でこのコードを送信）
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <code className="rounded border border-slate-300 bg-white px-2 py-1 text-sm font-bold tracking-widest">
-                              {s.staffCode ?? "未発行"}
-                            </code>
-                            <button
-                              disabled={pending}
-                              onClick={() => run(() => setStaffCodeAction(s.id, "issue"))}
-                              className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-600"
-                            >
-                              {s.staffCode ? "再発行" : "発行"}
-                            </button>
-                            {s.staffCode ? (
-                              <button
-                                disabled={pending}
-                                onClick={() => run(() => setStaffCodeAction(s.id, "clear"))}
-                                className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-500"
-                              >
-                                失効
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      ) : (
+                      {!s.hasLogin ? (
                         <p className="text-xs text-slate-500">
-                          シフトCSV連携で自動登録されたスタッフです。アプリへのログインや LINE
-                          通知の対象にはなりません（出勤登録・清掃の自動割当のみに使われます）。
+                          シフトCSV連携で自動登録されたスタッフです。アプリへのログインの対象には
+                          なりません（出勤登録・清掃の自動割当のみに使われます）。
                         </p>
-                      )}
+                      ) : null}
 
                       <div>
                         <p className="mb-1 text-xs text-slate-500">
@@ -294,6 +257,37 @@ export function StaffManager({
           </ul>
         </CardBody>
       </Card>
+
+      <Dialog
+        open={confirmingDisable != null}
+        onClose={() => setConfirmingDisable(null)}
+        title="スタッフを無効化しますか？"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setConfirmingDisable(null)}>
+              キャンセル
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={pending}
+              onClick={() => {
+                if (confirmingDisable) run(() => setStaffActiveAction(confirmingDisable.id, false));
+                setConfirmingDisable(null);
+              }}
+            >
+              無効化する
+            </Button>
+          </>
+        }
+      >
+        {confirmingDisable ? (
+          <p>
+            <b>{confirmingDisable.displayName}</b> を無効化します。ログイン・清掃の割当対象から
+            外れます（履歴は残り、後から再度有効化できます）。
+          </p>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

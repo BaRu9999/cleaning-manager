@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { Camera, Check, CircleSlash, Play, Wrench } from "lucide-react";
 import {
   MAX_PHOTOS_PER_TASK,
   MAX_PHOTO_BYTES,
@@ -57,7 +57,6 @@ export function CompleteForm({
   areaId?: string | null;
   masterName?: string;
 }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
@@ -133,7 +132,13 @@ export function CompleteForm({
       }
     } finally {
       setUploading(false);
-      router.refresh();
+      // router.refresh()はNext.jsのクライアントルーターが処理する前に画面上の
+      // 他のプリフェッチトラフィックと競合し、失敗/成功に関わらず画面が固まる
+      // 事例が確認された（MasterForm.tsxの保存時ハングと同じ原因）。
+      // window.location.reload()等のフルリロードは備考・分数の未保存入力を
+      // 消してしまうため使えない。写真一覧は既にsetPhotosで反映済みのため
+      // このページの表示自体は正しく、呼ばない（操作履歴への反映は次回の
+      // 実際のページ遷移時に最新化される）。
     }
   }
 
@@ -142,8 +147,9 @@ export function CompleteForm({
       const res = await deletePhotoAction(id, taskId);
       if (!res.ok) setError(res.error);
       else {
+        // setPhotosで既にこのページの表示は反映済み（router.refresh()は上記と
+        // 同じ理由で呼ばない）。
         setPhotos((p) => p.filter((x) => x.id !== id));
-        router.refresh();
       }
     });
   }
@@ -152,9 +158,15 @@ export function CompleteForm({
     setError(null);
     startTransition(async () => {
       setOptimisticStatus("in_progress");
-      const res = await startTaskAction(taskId);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      try {
+        const res = await startTaskAction(taskId);
+        if (!res.ok) setError(res.error);
+        // router.refresh()は上記と同じ理由（プリフェッチ競合によるハング）で
+        // 呼ばない。備考・分数の未保存入力を消さないためフルリロードも使わない。
+        // 失敗時はuseOptimisticが次回レンダーで元のstatusへ自動的に戻る。
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      }
     });
   }
 
@@ -165,14 +177,28 @@ export function CompleteForm({
       return;
     }
     startTransition(async () => {
-      const res = await completeTaskAction(taskId, {
-        comment: comment.trim() || undefined,
-        actualMinutes: minutes ? Number(minutes) : null,
-      });
-      if (!res.ok) setError(res.error);
-      else {
-        router.push("/today");
-        router.refresh();
+      try {
+        const res = await completeTaskAction(taskId, {
+          comment: comment.trim() || undefined,
+          actualMinutes: minutes ? Number(minutes) : null,
+        });
+        if (!res.ok) {
+          setError(res.error);
+          // router.refresh()は上記と同じ理由（プリフェッチ競合によるハング）で
+          // 呼ばない。入力したコメント・分数はstateに残るため、フルリロードで
+          // 消してしまうよりこのまま保持する方が安全（競合時の最新状態は次回の
+          // 実際のページ遷移で反映される）。
+        } else {
+          // router.push() はNext.jsのクライアントルーターが遷移を処理する前に
+          // 画面上の他のプリフェッチトラフィックと競合し、画面遷移だけが止まった
+          // まま戻らなくなる事例が確認された（MasterForm.tsxで実際に発生した事象と
+          // 同じ原因。完了自体は成功するため気付きにくい）。クライアントルーター
+          // 遷移に依存せず、ブラウザのフルナビゲーションで確実に遷移する
+          // （完了処理は既に完了済みのため、再読み込みで最新データが表示される）。
+          window.location.assign("/today");
+        }
+      } catch {
+        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
   }
@@ -192,8 +218,9 @@ export function CompleteForm({
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       {optimisticStatus !== "in_progress" ? (
-        <Button size="lg" onClick={start} disabled={pending}>
-          清掃開始
+        <Button variant="secondary" size="sm" onClick={start} disabled={pending}>
+          <Play className="h-3.5 w-3.5" aria-hidden />
+          開始のみ記録（他スタッフに「対応中」を表示）
         </Button>
       ) : null}
 
@@ -224,6 +251,7 @@ export function CompleteForm({
               onClick={() => fileRef.current?.click()}
               disabled={uploading || pending}
             >
+              <Camera className="h-4 w-4" aria-hidden />
               {uploading ? "アップロード中…" : "写真を撮影 / 選択"}
             </Button>
           </div>
@@ -254,6 +282,7 @@ export function CompleteForm({
         onClick={complete}
         disabled={pending || uploading}
       >
+        <Check className="h-5 w-5" aria-hidden />
         {pending ? "処理中…" : "完了する"}
       </Button>
 
@@ -264,6 +293,7 @@ export function CompleteForm({
           className="flex-1"
           onClick={() => setShowSkip((v) => !v)}
         >
+          <CircleSlash className="h-3.5 w-3.5" aria-hidden />
           実施不可
         </Button>
         <Button
@@ -272,6 +302,7 @@ export function CompleteForm({
           className="flex-1"
           onClick={() => setShowIssue((v) => !v)}
         >
+          <Wrench className="h-3.5 w-3.5" aria-hidden />
           設備異常を報告
         </Button>
       </div>
