@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AUTO_RELOAD_KEY, shouldAutoReload } from "@/lib/ui/client-error";
+import { AUTO_RELOAD_KEY, errorDiagnostic, shouldAutoReload } from "@/lib/ui/client-error";
 
 /**
  * ルートレイアウト配下で捕まえられなかったクライアント例外の最終受け皿。
@@ -51,6 +51,20 @@ export default function GlobalError({
             アプリが更新された直後の場合は、再読み込みで直ることがあります。
             入力済みの内容は保存されていない場合があります。完了操作の直後であれば、
             再読み込み後にタスクの状態を確認してください。
+          </p>
+          <p
+            style={{
+              marginTop: 12,
+              fontSize: 11,
+              color: "#94a3b8",
+              wordBreak: "break-all",
+              userSelect: "all",
+            }}
+          >
+            {errorDiagnostic(error)}
+          </p>
+          <p style={{ marginTop: 4, fontSize: 11, color: "#94a3b8" }}>
+            再読み込みしても直らない場合は、この文言を管理者へ送ってください。
           </p>
           <button
             type="button"

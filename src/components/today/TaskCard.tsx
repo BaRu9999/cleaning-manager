@@ -13,7 +13,6 @@ import { cn } from "@/lib/cn";
 import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
-import { isChunkLoadError } from "@/lib/ui/client-error";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
@@ -71,16 +70,13 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           return;
         }
         window.location.reload();
-      } catch (e) {
+      } catch {
         // デプロイ直後の旧タブでは新ビルドのチャンクを読めず例外になることがある。
         // その場合は再読み込みで新ビルドへ切り替えて復旧する。
-        if (isChunkLoadError(e)) {
-          window.location.reload();
-          return;
-        }
-        // Server Action呼び出し自体の通信失敗（try/catchが無いとエラーバウンダリに
-        // 画面ごと置き換わってしまうため、ここで捕まえてロールバックする）
-        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+        // 保存自体は成功して再描画側で例外になる事例が本番で確認されたため
+        // （2026-12-16）、例外種別を問わず再読み込みで実状態を表示して復旧する。
+        // 保存前に失敗していた場合は未完了のまま表示されるので再操作できる。
+        window.location.reload();
       }
     });
   }
@@ -105,12 +101,10 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           return;
         }
         window.location.reload();
-      } catch (e) {
-        if (isChunkLoadError(e)) {
-          window.location.reload();
-          return;
-        }
-        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      } catch {
+        // 保存成功後の再描画例外でも実状態へ復旧するため再読み込みする
+        // （2026-12-16 本番報告。保存前失敗なら未完了表示に戻る）。
+        window.location.reload();
       }
     });
   }

@@ -18,7 +18,6 @@ import {
   startTaskAction,
 } from "@/lib/data/task-actions";
 import { Alert } from "@/components/ui/Alert";
-import { isChunkLoadError } from "@/lib/ui/client-error";
 import { Button } from "@/components/ui/Button";
 import { Field, Textarea, TextInput } from "@/components/ui/Field";
 import { SkipTaskForm } from "./SkipTaskForm";
@@ -89,7 +88,7 @@ export function CompleteForm({
         let resized: File;
         try {
           resized = await resizeImage(file);
-        } catch (e) {
+        } catch {
           setError(e instanceof Error ? e.message : `「${file.name}」を処理できませんでした`);
           continue;
         }
@@ -123,7 +122,7 @@ export function CompleteForm({
             ...p,
             { id: res.data.id, signedUrl: signed?.signedUrl ?? null },
           ]);
-        } catch (e) {
+        } catch {
           setError(
             e instanceof Error
               ? `アップロードに失敗しました（通信エラー）: ${e.message}`
@@ -198,12 +197,10 @@ export function CompleteForm({
           // （完了処理は既に完了済みのため、再読み込みで最新データが表示される）。
           window.location.assign("/today");
         }
-      } catch (e) {
-        if (isChunkLoadError(e)) {
-          window.location.reload();
-          return;
-        }
-        setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
+      } catch {
+        // 保存成功後の再描画例外でも実状態へ復旧するため再読み込みする
+        // （2026-12-16 本番報告。保存前失敗なら未完了表示に戻る）。
+        window.location.reload();
       }
     });
   }
