@@ -19,6 +19,11 @@ const CHUNK_ERROR_PATTERNS = [
   // Server Action / RSC のビルド不一致で出ることがある文言
   /failed to find server action/i,
   /server action.*not found/i,
+  // Safari の fetch 失敗（RSC / Server Action 応答取得失敗、2026-12-16 本番診断文言）
+  /load failed/i,
+  /failed to fetch/i,
+  /networkerror/i,
+  /network request failed/i,
 ];
 
 export function isChunkLoadError(error: unknown): boolean {
@@ -48,8 +53,9 @@ export const AUTO_RELOAD_KEY = "client-error-auto-reloaded-at";
  * チャンク系に分類できないクライアント例外が発生し、再読み込みすると
  * 正しい状態が表示された。原因特定までの復旧策として、エラー種別を
  * 問わず1回だけ自動再読み込みする。
- * 直近（60秒以内）に既に自動再読み込み済みなら、同じ原因で
- * ループしないよう手動操作に委ねる。
+ * 直近（15秒以内）に既に自動再読み込み済みなら、同じ原因で
+ * ループしないよう手動操作に委ねる。完了操作は数十秒間隔で連続し得るため、
+ * 60秒では2件目の完了直後の復旧が止まってしまう（2026-12-16 本番）。
  */
 export function shouldAutoReload(
   _error: unknown,
@@ -57,7 +63,7 @@ export function shouldAutoReload(
   now: number,
 ): boolean {
   if (lastReloadedAt == null || Number.isNaN(lastReloadedAt)) return true;
-  return now - lastReloadedAt > 60_000;
+  return now - lastReloadedAt > 15_000;
 }
 
 /**

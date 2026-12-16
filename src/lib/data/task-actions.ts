@@ -75,7 +75,11 @@ export async function startTaskAction(taskId: string): Promise<ActionResult> {
     await assertMember();
     const supabase = await createClient();
     const { error } = await supabase.rpc("start_cleaning_task", { p_task_id: taskId });
-    revalidateTaskViews(taskId);
+    // revalidatePath は呼ばない: Server Action 応答に RSC 再描画ペイロードが
+    // 含まれ、Safari で応答取得が "Load failed" となり保存成功後でも
+    // エラー画面になる事例が本番で確認された（2026-12-16）。
+    // 対象ページは force-dynamic で、クライアントは成功後にフルリロード/
+    // フルナビゲーションするため、キャッシュ無効化なしでも最新状態が表示される。
     if (error) return fail(error.message);
     return ok();
   } catch (e) {
@@ -106,7 +110,7 @@ export async function completeTaskAction(
       p_comment: parsed.data.comment || null,
       p_actual_minutes: parsed.data.actualMinutes ?? null,
     });
-    revalidateTaskViews(taskId);
+    // revalidatePath は呼ばない（startTaskAction と同じ理由）。
     if (error) return fail(error.message);
     // 繰越元タスクの遡及完了（origin_task_id チェーンを遡って done にする）は
     // complete_cleaning_task RPC 内で主タスクの完了と同一トランザクションで実行済み
