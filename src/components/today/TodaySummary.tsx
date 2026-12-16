@@ -33,12 +33,12 @@ export function TodaySummary({
             <div className="tabular text-2xl font-bold leading-none">
               {summary[c.key]}
             </div>
-            <div className="mt-1 text-[11px] font-bold">{c.label}</div>
+            <div className="mt-1 text-xs font-bold">{c.label}</div>
           </div>
         ))}
       </div>
       {summary.skipped > 0 ? (
-        <div className="mt-2 text-right text-xs text-slate-400">
+        <div className="mt-2 text-right text-xs text-slate-500">
           スキップ {summary.skipped} 件
         </div>
       ) : null}

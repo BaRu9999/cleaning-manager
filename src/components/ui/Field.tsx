@@ -23,15 +23,15 @@ export function Field({
     <label className="block">
       <span className="mb-1 flex items-center gap-1 text-sm font-bold text-slate-700">
         {label}
-        {required ? <span className="text-red-500">*</span> : null}
+        {required ? <span className="text-red-700" aria-hidden>*</span> : null}
       </span>
       {children}
       {error ? (
-        <span className="mt-1 block text-xs font-semibold text-red-600">
+        <span role="alert" className="mt-1 block text-xs font-semibold text-red-700">
           {error}
         </span>
       ) : hint ? (
-        <span className="mt-1 block text-xs text-slate-400">{hint}</span>
+        <span className="mt-1 block text-xs text-slate-500">{hint}</span>
       ) : null}
     </label>
   );

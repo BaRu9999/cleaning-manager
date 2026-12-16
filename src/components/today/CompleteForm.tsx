@@ -217,6 +217,21 @@ export function CompleteForm({
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div
+        className={`rounded-lg border p-3 text-sm font-bold ${
+          needPhoto
+            ? "border-amber-300 bg-amber-50 text-amber-900"
+            : "border-slate-200 bg-slate-50 text-slate-700"
+        }`}
+      >
+        {photoRequirement === "required"
+          ? needPhoto
+            ? "完了条件: 写真を1枚以上追加してください（写真必須）"
+            : `完了条件: 写真${photos.length}枚を登録済みです。完了できます`
+          : photoRequirement === "optional"
+            ? "完了条件: 写真は任意です。そのまま完了できます"
+            : "完了条件: 写真は不要です。そのまま完了できます"}
+      </div>
       {optimisticStatus !== "in_progress" ? (
         <Button variant="secondary" size="sm" onClick={start} disabled={pending}>
           <Play className="h-3.5 w-3.5" aria-hidden />
@@ -228,11 +243,11 @@ export function CompleteForm({
         <span className="mb-1 block text-sm font-bold text-slate-700">
           写真
           {photoRequirement === "required" ? (
-            <span className="text-red-500">（必須）</span>
+            <span className="text-red-700">（必須）</span>
           ) : photoRequirement === "none" ? (
-            <span className="text-slate-400">（不要）</span>
+            <span className="text-slate-500">（不要）</span>
           ) : (
-            <span className="text-slate-400">（任意）</span>
+            <span className="text-slate-500">（任意）</span>
           )}
         </span>
         <PhotoGrid photos={photos} onRemove={canOperate ? removePhoto : undefined} />
@@ -280,12 +295,18 @@ export function CompleteForm({
         size="lg"
         variant="success"
         onClick={complete}
-        disabled={pending || uploading}
+        disabled={pending || uploading || needPhoto}
+        aria-describedby={needPhoto ? "complete-disabled-reason" : undefined}
       >
         <Check className="h-5 w-5" aria-hidden />
         {pending ? "処理中…" : "完了する"}
       </Button>
 
+      {needPhoto ? (
+        <p id="complete-disabled-reason" className="text-center text-xs font-bold text-amber-800">
+          写真を追加すると「完了する」が押せるようになります
+        </p>
+      ) : null}
       <div className="flex gap-2 border-t border-slate-100 pt-3">
         <Button
           variant="secondary"
@@ -328,7 +349,7 @@ function PhotoGrid({
   onRemove?: (id: string) => void;
 }) {
   if (photos.length === 0) {
-    return <p className="text-xs text-slate-400">写真はまだありません</p>;
+    return <p className="text-xs text-slate-500">写真はまだありません</p>;
   }
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -338,7 +359,7 @@ function PhotoGrid({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.signedUrl} alt="清掃写真" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-[11px] text-slate-400">
+            <div className="flex h-full items-center justify-center text-xs text-slate-500">
               読み込み不可
             </div>
           )}

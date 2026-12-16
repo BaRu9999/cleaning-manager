@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/Badge";
 import { HistoryFiltersBar } from "@/components/history/HistoryFiltersBar";
+import { DefinitionNote } from "@/components/ui/DefinitionNote";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,10 @@ export default async function HistoryPage({
         }}
       />
 
+      <DefinitionNote>
+        件数は絞り込み条件に一致した表示件数（最大400件）です。未実施は未実施・期限超過の合計で、実施中は含みません。スキップは別に数えます。
+      </DefinitionNote>
+
       {tasks.length === 0 ? (
         <EmptyState title="該当する履歴がありません" description="条件を変えて再検索してください。" />
       ) : (
@@ -87,7 +92,7 @@ export default async function HistoryPage({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="tabular text-xs font-bold text-slate-400">
+                      <span className="tabular text-xs font-bold text-slate-500">
                         {formatShortJp(t.taskDate)}
                       </span>
                       <span className="text-sm font-bold text-slate-900">
@@ -115,7 +120,7 @@ export default async function HistoryPage({
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge status={t.status} />
                     {t.photoCount > 0 ? (
-                      <span className="flex items-center gap-0.5 text-[11px] font-bold text-slate-500">
+                      <span className="flex items-center gap-0.5 text-xs font-bold text-slate-500">
                         <Camera className="h-3 w-3" aria-hidden />
                         {t.photoCount}
                       </span>

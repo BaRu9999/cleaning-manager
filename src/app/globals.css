@@ -53,5 +53,11 @@ body {
 
 /* タップ領域を確保（業務中に押しやすく） */
 .tap {
-  min-height: 44px;
+  min-height: 48px;
+}
+
+/* キーボード操作時のフォーカス位置を全画面で明示（案1: 共通デザイン最小限） */
+:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
 }

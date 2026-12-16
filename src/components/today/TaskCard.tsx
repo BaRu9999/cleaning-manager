@@ -133,7 +133,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
             <span>{dueText ? `${dueText} まで` : "期限なし"}</span>
             <span>目安: {formatWorkload(task.estimatedMinutes)}</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-1 text-xs text-slate-500">
             {PHOTO_REQUIREMENT_LABELS[task.photoRequirement]}
             {task.photoCount > 0 ? ` ・ 写真${task.photoCount}枚` : ""}
             {task.status === "done" && task.completedByName
@@ -172,7 +172,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
               type="button"
               onClick={start}
               disabled={pending}
-              className="flex w-full items-center justify-center gap-1 rounded-lg py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
             >
               <Play className="h-3 w-3" aria-hidden />
               開始のみ記録
@@ -191,7 +191,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
         </div>
       </div>
       {error ? (
-        <p className="mt-2 text-xs font-semibold text-red-600">{error}</p>
+        <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{error}</p>
       ) : null}
     </div>
   );
