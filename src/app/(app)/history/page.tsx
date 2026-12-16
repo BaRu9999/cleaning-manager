@@ -92,7 +92,7 @@ export default async function HistoryPage({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="tabular text-xs font-bold text-slate-400">
+                      <span className="tabular text-xs font-bold text-slate-500">
                         {formatShortJp(t.taskDate)}
                       </span>
                       <span className="text-sm font-bold text-slate-900">

@@ -272,8 +272,8 @@ export default async function AdminDashboardPage() {
                 <li key={r.masterId ?? r.masterName} className="flex items-center gap-2 text-sm">
                   <span className="w-5 text-right font-bold text-slate-400">{i + 1}</span>
                   <span className="flex-1 truncate">{r.masterName}</span>
-                  <span className="tabular font-bold text-red-600">未実施 {r.missRate}%</span>
-                  <span className="tabular text-xs text-slate-400">
+                  <span className="tabular font-bold text-red-700">未実施 {r.missRate}%</span>
+                  <span className="tabular text-xs text-slate-500">
                     ({r.missed}/{r.planned})
                   </span>
                 </li>

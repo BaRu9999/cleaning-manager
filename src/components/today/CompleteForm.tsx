@@ -243,11 +243,11 @@ export function CompleteForm({
         <span className="mb-1 block text-sm font-bold text-slate-700">
           写真
           {photoRequirement === "required" ? (
-            <span className="text-red-500">（必須）</span>
+            <span className="text-red-700">（必須）</span>
           ) : photoRequirement === "none" ? (
-            <span className="text-slate-400">（不要）</span>
+            <span className="text-slate-500">（不要）</span>
           ) : (
-            <span className="text-slate-400">（任意）</span>
+            <span className="text-slate-500">（任意）</span>
           )}
         </span>
         <PhotoGrid photos={photos} onRemove={canOperate ? removePhoto : undefined} />
@@ -349,7 +349,7 @@ function PhotoGrid({
   onRemove?: (id: string) => void;
 }) {
   if (photos.length === 0) {
-    return <p className="text-xs text-slate-400">写真はまだありません</p>;
+    return <p className="text-xs text-slate-500">写真はまだありません</p>;
   }
   return (
     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -359,7 +359,7 @@ function PhotoGrid({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.signedUrl} alt="清掃写真" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-[11px] text-slate-400">
+            <div className="flex h-full items-center justify-center text-xs text-slate-500">
               読み込み不可
             </div>
           )}
