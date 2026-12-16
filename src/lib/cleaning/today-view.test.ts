@@ -91,3 +91,20 @@ describe("isFinishedTask", () => {
     expect(isFinishedTask(task({ status: "overdue" }))).toBe(false);
   });
 });
+
+describe("想定外データへの防御（2026-12-16 完了時クライアント例外の回帰防止）", () => {
+  it("未知のステータスでも並び替えで例外にならない", () => {
+    const weird = task({ status: "unknown_status" as never });
+    const sorted = sortTodayTasks([weird, task({ status: "pending" })]);
+    expect(sorted[0].status).toBe("pending");
+    expect(sorted).toHaveLength(2);
+  });
+  it("期限が文字列でなくても例外にならない", () => {
+    const weird = task({ fixedTime: 123 as never, dueAt: null });
+    expect(() => sortTodayTasks([weird, task({ fixedTime: "09:00:00" })])).not.toThrow();
+  });
+  it("未知のフィルタ値は全件表示にフォールバックする", () => {
+    const tasks = [task({}), task({ status: "done" })];
+    expect(filterTodayTasks(tasks, "bogus" as never, "me")).toHaveLength(2);
+  });
+});

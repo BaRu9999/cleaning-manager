@@ -59,11 +59,13 @@ export function Badge({
 }
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
-  const Icon = STATUS_ICON[status];
+  // 想定外のステータス値でも画面全体を落とさない（防御的フォールバック）
+  const Icon = STATUS_ICON[status] ?? Circle;
+  const tone = status in TONES ? status : "neutral";
   return (
-    <Badge tone={status}>
+    <Badge tone={tone}>
       <Icon className="h-3 w-3" aria-hidden />
-      {TASK_STATUS_LABELS[status]}
+      {TASK_STATUS_LABELS[status] ?? status}
     </Badge>
   );
 }

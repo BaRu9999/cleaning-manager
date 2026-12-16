@@ -18,6 +18,7 @@ import {
   startTaskAction,
 } from "@/lib/data/task-actions";
 import { Alert } from "@/components/ui/Alert";
+import { isChunkLoadError } from "@/lib/ui/client-error";
 import { Button } from "@/components/ui/Button";
 import { Field, Textarea, TextInput } from "@/components/ui/Field";
 import { SkipTaskForm } from "./SkipTaskForm";
@@ -197,7 +198,11 @@ export function CompleteForm({
           // （完了処理は既に完了済みのため、再読み込みで最新データが表示される）。
           window.location.assign("/today");
         }
-      } catch {
+      } catch (e) {
+        if (isChunkLoadError(e)) {
+          window.location.reload();
+          return;
+        }
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });

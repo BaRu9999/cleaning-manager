@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
+import { isChunkLoadError } from "@/lib/ui/client-error";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
@@ -70,7 +71,13 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           return;
         }
         window.location.reload();
-      } catch {
+      } catch (e) {
+        // デプロイ直後の旧タブでは新ビルドのチャンクを読めず例外になることがある。
+        // その場合は再読み込みで新ビルドへ切り替えて復旧する。
+        if (isChunkLoadError(e)) {
+          window.location.reload();
+          return;
+        }
         // Server Action呼び出し自体の通信失敗（try/catchが無いとエラーバウンダリに
         // 画面ごと置き換わってしまうため、ここで捕まえてロールバックする）
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
@@ -98,7 +105,11 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           return;
         }
         window.location.reload();
-      } catch {
+      } catch (e) {
+        if (isChunkLoadError(e)) {
+          window.location.reload();
+          return;
+        }
         setError("通信エラーが発生しました。電波の良い場所でもう一度お試しください。");
       }
     });
