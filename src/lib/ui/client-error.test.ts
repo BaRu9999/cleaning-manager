@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isChunkLoadError, shouldAutoReload } from "./client-error";
+import { errorDiagnostic, isChunkLoadError, shouldAutoReload } from "./client-error";
 
 describe("isChunkLoadError", () => {
   it("ChunkLoadError を検出する", () => {
@@ -42,7 +42,27 @@ describe("shouldAutoReload", () => {
     expect(shouldAutoReload(chunkError, 1_000_000, 1_061_000)).toBe(true);
   });
 
-  it("チャンク系でないエラーは自動再読み込みしない", () => {
-    expect(shouldAutoReload(new Error("boom"), null, 1_000_000)).toBe(false);
+  it("チャンク系でないエラーも初回は自動再読み込みする（完了後再描画エラー対策）", () => {
+    expect(shouldAutoReload(new Error("boom"), null, 1_000_000)).toBe(true);
+  });
+
+  it("チャンク系でないエラーも60秒以内の再発では自動再読み込みしない", () => {
+    expect(shouldAutoReload(new Error("boom"), 1_000_000, 1_030_000)).toBe(false);
+  });
+});
+
+describe("errorDiagnostic", () => {
+  it("名前・メッセージ・digest・種別を含む", () => {
+    const e = new Error("Loading chunk 1 failed") as Error & { digest?: string };
+    e.name = "ChunkLoadError";
+    e.digest = "abc123";
+    expect(errorDiagnostic(e)).toBe(
+      "ChunkLoadError: Loading chunk 1 failed digest=abc123 [chunk]",
+    );
+  });
+
+  it("digest無し・通常エラー", () => {
+    expect(errorDiagnostic(new Error("boom"))).toBe("Error: boom [other]");
+    expect(errorDiagnostic(null)).toBe("unknown error");
   });
 });

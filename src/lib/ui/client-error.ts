@@ -44,15 +44,33 @@ export const AUTO_RELOAD_KEY = "client-error-auto-reloaded-at";
 
 /**
  * 自動再読み込みしてよいか。
+ * 2026-12-16 本番報告では、完了操作（保存自体は成功）後の再描画で
+ * チャンク系に分類できないクライアント例外が発生し、再読み込みすると
+ * 正しい状態が表示された。原因特定までの復旧策として、エラー種別を
+ * 問わず1回だけ自動再読み込みする。
  * 直近（60秒以内）に既に自動再読み込み済みなら、同じ原因で
  * ループしないよう手動操作に委ねる。
  */
 export function shouldAutoReload(
-  error: unknown,
+  _error: unknown,
   lastReloadedAt: number | null,
   now: number,
 ): boolean {
-  if (!isChunkLoadError(error)) return false;
   if (lastReloadedAt == null || Number.isNaN(lastReloadedAt)) return true;
   return now - lastReloadedAt > 60_000;
+}
+
+/**
+ * 復旧画面に表示する診断情報（個人情報を含まない）。
+ * スタッフがこの文言を管理者へ送ることで原因特定に使う。
+ */
+export function errorDiagnostic(
+  error: (Error & { digest?: string }) | null | undefined,
+): string {
+  if (!error) return "unknown error";
+  const name = error.name || "Error";
+  const message = error.message || "(no message)";
+  const digest = error.digest ? ` digest=${error.digest}` : "";
+  const kind = isChunkLoadError(error) ? "chunk" : "other";
+  return `${name}: ${message}${digest} [${kind}]`;
 }
