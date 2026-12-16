@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { TONE_TEXT_CLASS, type Tone } from "@/lib/ui/tone";
@@ -24,6 +25,7 @@ export function KPICard({
   tone = "neutral",
   priority = "normal",
   icon: Icon,
+  href,
 }: {
   label: string;
   value: ReactNode;
@@ -32,9 +34,11 @@ export function KPICard({
   tone?: Tone;
   priority?: "normal" | "attention";
   icon?: LucideIcon;
+  /** 指定するとカード全体が対象画面へのリンクになる（案1: 指標から直接移動） */
+  href?: string;
 }) {
   const attention = priority === "attention";
-  return (
+  const card = (
     <div
       className={cn(
         "rounded-xl border bg-white p-3 shadow-sm",
@@ -58,6 +62,13 @@ export function KPICard({
         ) : null}
       </div>
       {sub ? <div className="tabular mt-1 text-xs text-slate-500">{sub}</div> : null}
+      {href ? <div className="mt-1 text-xs font-bold text-slate-500">確認する →</div> : null}
     </div>
+  );
+  if (!href) return card;
+  return (
+    <Link href={href} className="block rounded-xl" aria-label={`${label}を確認する`}>
+      {card}
+    </Link>
   );
 }

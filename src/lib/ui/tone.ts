@@ -35,9 +35,9 @@ export const TONE_ALERT_CLASS: Record<Tone, string> = {
 export const TONE_TEXT_CLASS: Record<Tone, string> = {
   neutral: "text-slate-900",
   info: "text-sky-700",
-  success: "text-emerald-600",
-  warning: "text-amber-600",
-  danger: "text-red-600",
+  success: "text-emerald-700",
+  warning: "text-amber-700",
+  danger: "text-red-700",
 };
 
 /** ProgressBar/MiniBar の塗りつぶしバー用 */

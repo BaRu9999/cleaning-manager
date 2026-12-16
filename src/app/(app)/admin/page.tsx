@@ -122,6 +122,7 @@ export default async function AdminDashboardPage() {
           priority="attention"
           icon={CheckCircle2}
           sub={`${todayC.done}/${todayC.planned}`}
+          href="/today"
         />
         <KPICard
           label="本日の未実施"
@@ -130,6 +131,7 @@ export default async function AdminDashboardPage() {
           tone={todayPending > 0 ? "warning" : "success"}
           priority={todayPending > 0 ? "attention" : "normal"}
           icon={Circle}
+          href="/today"
         />
         <KPICard
           label="本日の期限超過"
@@ -138,6 +140,7 @@ export default async function AdminDashboardPage() {
           tone={todayOverdue > 0 ? "danger" : "success"}
           priority={todayOverdue > 0 ? "attention" : "normal"}
           icon={AlertCircle}
+          href="/today"
         />
         <KPICard
           label="設備異常"
@@ -147,18 +150,22 @@ export default async function AdminDashboardPage() {
           priority={equipmentOpenCount > 0 ? "attention" : "normal"}
           icon={Wrench}
           sub="未対応"
+          href="/admin/equipment-issues"
         />
       </div>
 
       {/* 週次・月次・補足情報（毎日の優先確認事項ではないため控えめに表示） */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <KPICard label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} />
-        <KPICard label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} />
+        <KPICard label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} href="/admin/analysis" />
+        <KPICard label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} href="/admin/analysis" />
         <KPICard label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "success"} />
         <KPICard label="本日 実施中" value={todayInProgress} unit="件" icon={PlayCircle} />
         <KPICard label="予定清掃時間" value={plannedMinutes} unit="分" icon={Clock} />
         <KPICard label="完了済実績時間" value={doneActualMinutes} unit="分" tone="info" icon={Clock} />
       </div>
+      <p className="text-xs text-slate-500">
+        完了率の分母はスキップを除く予定件数、分子は完了件数です。未実施は未実施・期限超過の合計で、実施中は含みません。
+      </p>
       {pulledForwardToday > 0 ? (
         <Alert tone="info" title={`前倒し消化が ${pulledForwardToday} 件あります`}>
           予定日より前に同じ清掃が実施済みのため、自動で完了扱いになっています。
