@@ -12,6 +12,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MiniBar } from "@/components/ui/ProgressBar";
+import {
+  COMPLETION_DEFINITION,
+  DefinitionNote,
+} from "@/components/ui/DefinitionNote";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +70,11 @@ export default async function AnalysisPage({
         ))}
       </div>
 
+      <DefinitionNote>
+        {COMPLETION_DEFINITION}
+        未実施率は未実施件数をスキップを除く予定件数で割った値で、母数3件以上の項目のみ表示します。
+      </DefinitionNote>
+
       <Card>
         <CardHeader
           title="未実施率ランキング"
@@ -96,10 +105,10 @@ export default async function AnalysisPage({
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="tabular text-lg font-bold text-red-600">
+                    <div className="tabular text-lg font-bold text-red-700">
                       {r.missRate}%
                     </div>
-                    <div className="tabular text-[11px] text-slate-400">
+                    <div className="tabular text-xs text-slate-500">
                       {r.missed}/{r.planned}
                     </div>
                   </div>
@@ -115,7 +124,7 @@ export default async function AnalysisPage({
           <CardHeader title="場所別 完了率" subtitle="低い順" />
           <CardBody className="space-y-1.5">
             {byArea.length === 0 ? (
-              <p className="text-sm text-slate-400">データなし</p>
+              <EmptyState compact title="データがありません" />
             ) : (
               byArea.map((a) => (
                 <MiniBar
@@ -134,7 +143,7 @@ export default async function AnalysisPage({
           <CardHeader title="カテゴリー別 完了率" subtitle="低い順" />
           <CardBody className="space-y-1.5">
             {byCategory.length === 0 ? (
-              <p className="text-sm text-slate-400">データなし</p>
+              <EmptyState compact title="データがありません" />
             ) : (
               byCategory.map((c) => (
                 <MiniBar

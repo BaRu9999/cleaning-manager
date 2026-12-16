@@ -18,6 +18,16 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { KPICard } from "@/components/ui/KPICard";
 import { Alert } from "@/components/ui/Alert";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { StatusBadge } from "@/components/ui/Badge";
+import {
+  COMPLETION_DEFINITION,
+  DefinitionNote,
+} from "@/components/ui/DefinitionNote";
+import {
+  ATTENTION_KIND_LABEL,
+  summarizeAttention,
+} from "@/lib/cleaning/attention-list";
 import { MiniBar } from "@/components/ui/ProgressBar";
 import { RegenerateButton } from "@/components/today/RegenerateButton";
 import type { Tone } from "@/lib/ui/tone";
@@ -58,7 +68,6 @@ export default async function AdminDashboardPage() {
   const doneActualMinutes = todayFullTasks
     .filter((t) => t.status === "done")
     .reduce((s, t) => s + (t.actualMinutes ?? 0), 0);
-  const carriedOverToday = todayFullTasks.filter((t) => t.originTaskId).length;
   const pulledForwardToday = todayFullTasks.filter((t) => t.fulfilledByTaskId).length;
   const todayWorkload = computeStaffWorkload(
     todayFullTasks.map((t) => ({
@@ -76,6 +85,8 @@ export default async function AdminDashboardPage() {
   const maxStaff = Math.max(1, ...byStaff.map((s) => s.done));
   const maxMissedWd = Math.max(1, ...byWeekday.map((w) => w.missed));
   const ranking = missRanking(monthTasks, { minPlanned: 3 }).slice(0, 5);
+  const attention = summarizeAttention(todayFullTasks);
+  const attentionShown = attention.items.slice(0, 8);
 
   return (
     <div className="space-y-4">
@@ -85,32 +96,74 @@ export default async function AdminDashboardPage() {
         action={<RegenerateButton label="本日分を生成" />}
       />
 
-      {/* 対応が必要な項目を最優先で表示（異常が無い時は何も出さない） */}
-      {todayOverdue > 0 || equipmentOpenCount > 0 || carriedOverToday > 0 ? (
-        <div className="space-y-2">
-          {todayOverdue > 0 ? (
-            <Alert tone="danger" title={`期限超過が ${todayOverdue} 件あります`}>
-              <Link href="/today" className="font-bold hover:underline">
-                今日の清掃で確認する →
-              </Link>
-            </Alert>
-          ) : null}
-          {equipmentOpenCount > 0 ? (
-            <Alert tone="danger" title={`未対応の設備異常が ${equipmentOpenCount} 件あります`}>
-              <Link href="/admin/equipment-issues" className="font-bold hover:underline">
-                設備異常で確認する →
-              </Link>
-            </Alert>
-          ) : null}
-          {carriedOverToday > 0 ? (
-            <Alert tone="warning" title={`前日実施不可で ${carriedOverToday} 件が繰越されています`}>
-              <Link href="/today" className="font-bold hover:underline">
-                今日の清掃で確認する →
-              </Link>
-            </Alert>
-          ) : null}
-        </div>
-      ) : null}
+      {/* 要対応一覧: 期限超過・優先度高・未割当・繰越・設備異常を1か所に集約し、
+          各項目から対象へ直接移動できるようにする（案1 第2フェーズ） */}
+      <Card>
+        <CardHeader
+          title={`要対応一覧（${attention.total + (equipmentOpenCount > 0 ? 1 : 0)}件）`}
+          subtitle="期限超過・優先度「高」の未完了・未割当・繰越・未対応の設備異常"
+          action={
+            <Link href="/today" className="text-xs font-bold text-slate-500 hover:underline">
+              今日の清掃 →
+            </Link>
+          }
+        />
+        <CardBody>
+          {attention.total === 0 && equipmentOpenCount === 0 ? (
+            <EmptyState
+              compact
+              title="要対応の項目はありません"
+              description="期限超過・優先度「高」の未完了・未割当・繰越・設備異常は現在ありません。"
+            />
+          ) : (
+            <ul className="space-y-1.5">
+              {equipmentOpenCount > 0 ? (
+                <li>
+                  <Link
+                    href="/admin/equipment-issues"
+                    className="flex min-h-12 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm hover:border-red-300"
+                  >
+                    <Wrench className="h-4 w-4 shrink-0 text-red-700" aria-hidden />
+                    <span className="flex-1 font-bold text-slate-900">
+                      未対応の設備異常 {equipmentOpenCount} 件
+                    </span>
+                    <span className="text-xs font-bold text-red-700">確認する →</span>
+                  </Link>
+                </li>
+              ) : null}
+              {attentionShown.map(({ task, kinds }) => (
+                <li key={task.id}>
+                  <Link
+                    href={`/today/${task.id}`}
+                    className="flex min-h-12 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm hover:border-slate-300"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold text-slate-900">
+                        {task.masterName}
+                      </span>
+                      <span className="block truncate text-xs text-slate-500">
+                        {(task.categoryLabel || "未分類") +
+                          (task.areaLabel ? ` / ${task.areaLabel}` : "") +
+                          ` ・ 担当: ${task.assigneeName ?? "未割当"}` +
+                          " ・ " +
+                          kinds.map((k) => ATTENTION_KIND_LABEL[k]).join("・")}
+                      </span>
+                    </span>
+                    <StatusBadge status={task.status} />
+                  </Link>
+                </li>
+              ))}
+              {attention.total > attentionShown.length ? (
+                <li className="pt-1 text-center">
+                  <Link href="/today" className="text-sm font-bold hover:underline">
+                    残り {attention.total - attentionShown.length} 件を今日の清掃で確認する →
+                  </Link>
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
 
       {/* 本日のKPI（最も参照頻度が高い＝優先度を上げて表示） */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -163,9 +216,7 @@ export default async function AdminDashboardPage() {
         <KPICard label="予定清掃時間" value={plannedMinutes} unit="分" icon={Clock} />
         <KPICard label="完了済実績時間" value={doneActualMinutes} unit="分" tone="info" icon={Clock} />
       </div>
-      <p className="text-xs text-slate-500">
-        完了率の分母はスキップを除く予定件数、分子は完了件数です。未実施は未実施・期限超過の合計で、実施中は含みません。
-      </p>
+      <DefinitionNote>{COMPLETION_DEFINITION}</DefinitionNote>
       {pulledForwardToday > 0 ? (
         <Alert tone="info" title={`前倒し消化が ${pulledForwardToday} 件あります`}>
           予定日より前に同じ清掃が実施済みのため、自動で完了扱いになっています。
@@ -187,7 +238,7 @@ export default async function AdminDashboardPage() {
         />
         <CardBody className="space-y-1.5">
           {todayWorkload.length === 0 ? (
-            <p className="text-sm text-slate-400">本日の担当割当がまだありません。</p>
+            <EmptyState compact title="本日の担当割当がまだありません" description="「出勤・清掃割当」から担当を割り当ててください。" />
           ) : (
             todayWorkload.map((w) => (
               <MiniBar
@@ -214,7 +265,7 @@ export default async function AdminDashboardPage() {
         />
         <CardBody>
           {ranking.length === 0 ? (
-            <p className="text-sm text-slate-400">対象データがまだありません。</p>
+            <EmptyState compact title="対象データがまだありません" description="今月の予定が3件以上ある清掃項目が対象です。" />
           ) : (
             <ol className="space-y-1.5">
               {ranking.map((r, i) => (
@@ -236,7 +287,7 @@ export default async function AdminDashboardPage() {
         <CardHeader title="清掃場所別 完了率（今月）" subtitle="低い順" />
         <CardBody className="space-y-1.5">
           {byArea.length === 0 ? (
-            <p className="text-sm text-slate-400">データなし</p>
+            <EmptyState compact title="データがありません" />
           ) : (
             byArea.map((a) => (
               <MiniBar
@@ -257,7 +308,7 @@ export default async function AdminDashboardPage() {
           <CardHeader title="スタッフ別 実施数（今月）" />
           <CardBody className="space-y-1.5">
             {byStaff.length === 0 ? (
-              <p className="text-sm text-slate-400">データなし</p>
+              <EmptyState compact title="データがありません" />
             ) : (
               byStaff.map((s) => (
                 <MiniBar key={s.id} label={s.name} value={s.done} max={maxStaff} suffix="件" />
