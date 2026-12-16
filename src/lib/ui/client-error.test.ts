@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { isChunkLoadError, shouldAutoReload } from "./client-error";
+
+describe("isChunkLoadError", () => {
+  it("ChunkLoadError を検出する", () => {
+    const e = new Error("Loading chunk 123 failed.");
+    e.name = "ChunkLoadError";
+    expect(isChunkLoadError(e)).toBe(true);
+  });
+
+  it("動的import失敗を検出する", () => {
+    expect(
+      isChunkLoadError(
+        new Error("Failed to fetch dynamically imported module: https://example.com/chunk.js"),
+      ),
+    ).toBe(true);
+  });
+
+  it("Server Action 不一致を検出する", () => {
+    expect(isChunkLoadError(new Error("Failed to find Server Action"))).toBe(true);
+  });
+
+  it("通常のエラーは検出しない", () => {
+    expect(isChunkLoadError(new Error("通信エラーが発生しました"))).toBe(false);
+    expect(isChunkLoadError(null)).toBe(false);
+    expect(isChunkLoadError(undefined)).toBe(false);
+  });
+});
+
+describe("shouldAutoReload", () => {
+  const chunkError = new Error("Loading chunk 1 failed");
+
+  it("初回は自動再読み込みする", () => {
+    expect(shouldAutoReload(chunkError, null, 1_000_000)).toBe(true);
+  });
+
+  it("60秒以内の再発ではループ防止のため自動再読み込みしない", () => {
+    expect(shouldAutoReload(chunkError, 1_000_000, 1_030_000)).toBe(false);
+  });
+
+  it("60秒を過ぎていれば再度自動再読み込みする", () => {
+    expect(shouldAutoReload(chunkError, 1_000_000, 1_061_000)).toBe(true);
+  });
+
+  it("チャンク系でないエラーは自動再読み込みしない", () => {
+    expect(shouldAutoReload(new Error("boom"), null, 1_000_000)).toBe(false);
+  });
+});

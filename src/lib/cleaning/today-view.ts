@@ -39,6 +39,7 @@ export function filterTodayTasks<T extends TodayViewTask>(
     case "attention":
       return tasks.filter(isAttentionTask);
     case "all":
+    default:
       return tasks;
   }
 }
@@ -53,12 +54,14 @@ const STATUS_RANK: Record<TaskStatus, number> = {
 };
 
 function dueKey(t: TodayViewTask): string {
-  return t.fixedTime ?? t.dueAt ?? "99:99";
+  // 想定外の型が来ても表示で例外にしない（防御的）
+  const v = t.fixedTime ?? t.dueAt;
+  return typeof v === "string" && v ? v : "99:99";
 }
 
 export function sortTodayTasks<T extends TodayViewTask>(tasks: T[]): T[] {
   return [...tasks].sort((a, b) => {
-    const rank = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+    const rank = (STATUS_RANK[a.status] ?? 99) - (STATUS_RANK[b.status] ?? 99);
     if (rank !== 0) return rank;
     if (a.priority !== b.priority) return a.priority === "high" ? -1 : 1;
     return dueKey(a).localeCompare(dueKey(b));

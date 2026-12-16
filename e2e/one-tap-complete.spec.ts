@@ -195,9 +195,10 @@ test.describe("1タップ完了機能", () => {
       await expect(photoRequiredLink).toBeVisible();
       await photoRequiredLink.click();
       await page.waitForURL(/\/today\/.+/);
-      await page.getByRole("button", { name: "完了する" }).click();
+      // 案1改修後は写真未添付の間「完了する」が無効化され、理由が表示される
+      await expect(page.getByRole("button", { name: "完了する" })).toBeDisabled();
       await expect(
-        page.getByText("この清掃は写真が必須です。写真を追加してください。"),
+        page.getByText("写真を追加すると「完了する」が押せるようになります"),
       ).toBeVisible({ timeout: 3000 });
     });
 
