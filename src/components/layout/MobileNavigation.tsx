@@ -57,7 +57,8 @@ export function MobileMenuOverlay({
 /**
  * モバイル用の固定下部タブ（最大5件）。backdrop-blur の影響を避けるためヘッダー外に置くこと。
  * v2: タップ領域 56px（--bottom-nav-h）、文字 12px 以上、iOS のホームインジケーター分の
- * セーフエリアを下余白に確保。現在地は色だけでなく上端バー + aria-current で示す。
+ * セーフエリアを下余白に確保。タブ間には薄い縦仕切りを入れ、現在地は色だけでなく
+ * セグメント風の背景 + aria-current で示す。
  */
 export function MobileBottomTabs({
   tabs,
@@ -73,7 +74,7 @@ export function MobileBottomTabs({
       className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      {tabs.map((item) => {
+      {tabs.map((item, index) => {
         const Icon = item.icon;
         const active = isActive(item.href);
         return (
@@ -86,11 +87,17 @@ export function MobileBottomTabs({
               active ? "text-primary-fg" : "text-muted",
             )}
           >
-            {active ? (
-              <span className="absolute inset-x-3 top-0 h-1 rounded-b bg-primary-solid" aria-hidden />
+            {index > 0 ? (
+              <span className="absolute bottom-3 left-0 top-3 w-px bg-border" aria-hidden />
             ) : null}
-            <Icon className="h-5 w-5" aria-hidden />
-            <span className="max-w-full truncate whitespace-nowrap">{item.short}</span>
+            {active ? (
+              <span
+                className="absolute inset-x-1.5 inset-y-[5px] rounded-xl bg-primary-subtle ring-1 ring-primary-border"
+                aria-hidden
+              />
+            ) : null}
+            <Icon className="relative h-5 w-5" aria-hidden />
+            <span className="relative max-w-full truncate whitespace-nowrap">{item.short}</span>
           </Link>
         );
       })}
