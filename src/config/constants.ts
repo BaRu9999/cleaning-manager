@@ -4,7 +4,8 @@
  * ここはあくまで初期値・フォールバック・enum ラベルとして扱う。
  */
 
-export const APP_NAME = "店舗清掃マネージャー";
+export const APP_NAME = "Clean Ops";
+export const APP_SUBTITLE = "清掃管理システム｜店舗の定期清掃を『いつ・どこを・誰が』で管理";
 export const APP_DESCRIPTION =
   "飲食店の定期清掃を「いつ・どこを・誰が・どの頻度で」で管理し、清掃漏れを減らす業務アプリ。";
 

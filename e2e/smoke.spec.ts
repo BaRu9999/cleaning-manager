@@ -15,8 +15,8 @@ test("ログイン画面が表示される（リデザイン後のAppShell適用
   });
 
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "店舗清掃マネージャー" })).toBeVisible();
-  await expect(page.getByText("店舗の定期清掃を「いつ・どこを・誰が」で管理")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clean Ops" })).toBeVisible();
+  await expect(page.getByText("清掃管理システム｜店舗の定期清掃を『いつ・どこを・誰が』で管理")).toBeVisible();
 
   await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-login.png`, fullPage: true });
 

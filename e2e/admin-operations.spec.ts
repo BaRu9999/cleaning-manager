@@ -108,7 +108,7 @@ test.describe("管理者の実務操作", () => {
 
     await loginPage.getByRole("button", { name: "ログアウト" }).click();
     await loginPage.waitForURL(/\/login/, { timeout: 10_000 });
-    await expect(loginPage.getByRole("heading", { name: "店舗清掃マネージャー" })).toBeVisible();
+    await expect(loginPage.getByRole("heading", { name: "Clean Ops" })).toBeVisible();
     await freshContext.close();
   });
 });

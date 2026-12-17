@@ -1,4 +1,4 @@
-import { APP_NAME } from "@/config/constants";
+import { APP_NAME, APP_SUBTITLE } from "@/config/constants";
 import { hasSupabaseEnv } from "@/lib/env";
 import { Alert } from "@/components/ui/Alert";
 import { LoginForm } from "./LoginForm";
@@ -13,7 +13,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <h1 className="text-center text-xl font-bold text-foreground">{APP_NAME}</h1>
         <p className="mb-4 mt-1 text-center text-sm text-muted">
-          店舗の定期清掃を「いつ・どこを・誰が」で管理
+          {APP_SUBTITLE}
         </p>
 
         {configured ? (
