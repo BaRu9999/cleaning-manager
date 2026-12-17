@@ -14,7 +14,7 @@ const CARDS: {
   cls: string;
 }[] = [
   { key: "overdue", label: "期限超過", icon: AlertCircle, cls: "border-danger-border bg-danger-subtle text-danger-fg" },
-  { key: "pending", label: "未実施", icon: Circle, cls: "border-border bg-surface text-slate-700" },
+  { key: "pending", label: "未実施", icon: Circle, cls: "border-border bg-surface text-muted" },
   { key: "inProgress", label: "実施中", icon: PlayCircle, cls: "border-info-border bg-info-subtle text-info-fg" },
   { key: "done", label: "完了", icon: CheckCircle2, cls: "border-success-border bg-success-subtle text-success-fg" },
 ];
@@ -33,7 +33,7 @@ export function TodaySummary({
       className="rounded-xl border border-border bg-surface p-4 shadow-sm"
     >
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-700">{title}</h2>
+        <h2 className="text-sm font-bold text-muted">{title}</h2>
         <span className="tabular text-xs font-bold text-muted">
           {remaining > 0
             ? `残り ${remaining} 件`

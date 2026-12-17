@@ -50,7 +50,7 @@ export function MasterRowActions({
       <div className="flex gap-1">
         <Link
           href={`/admin/master/${id}`}
-          className="tap rounded-md border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700"
+          className="tap rounded-md border border-border px-2.5 py-1 text-xs font-bold text-muted"
         >
           編集
         </Link>
@@ -58,7 +58,7 @@ export function MasterRowActions({
           type="button"
           onClick={toggleActive}
           disabled={pending}
-          className="tap rounded-md border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700 disabled:opacity-50"
+          className="tap rounded-md border border-border px-2.5 py-1 text-xs font-bold text-muted disabled:opacity-50"
         >
           {active ? "無効化" : "有効化"}
         </button>
@@ -66,12 +66,12 @@ export function MasterRowActions({
           type="button"
           onClick={remove}
           disabled={pending}
-          className="tap rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-50"
+          className="tap rounded-md border border-danger-border px-2.5 py-1 text-xs font-bold text-danger-fg disabled:opacity-50"
         >
           削除
         </button>
       </div>
-      {err ? <span className="text-xs font-semibold text-red-600">{err}</span> : null}
+      {err ? <span className="text-xs font-semibold text-danger-fg">{err}</span> : null}
     </div>
   );
 }

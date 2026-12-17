@@ -27,12 +27,12 @@ type Tone =
 // 共有トーンそのままではなく個別に定義。他は src/lib/ui/tone.ts の共有トーンを参照する。
 const TONES: Record<Tone, string> = {
   neutral: TONE_BADGE_CLASS.neutral,
-  pending: "bg-surface text-slate-700 border-slate-300",
+  pending: "bg-surface text-muted border-border",
   in_progress: TONE_BADGE_CLASS.info,
   done: TONE_BADGE_CLASS.success,
   overdue: TONE_BADGE_CLASS.danger,
   // 淡色表現でも AA を満たすよう文字は slate-600 以上の濃さにする（旧 slate-400 は 3:1 未満）
-  skipped: "bg-slate-100 text-slate-600 border-border",
+  skipped: "bg-background text-muted border-border",
   info: TONE_BADGE_CLASS.info,
   high: TONE_BADGE_CLASS.warning,
 };

@@ -79,8 +79,8 @@ function ToggleButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex min-h-10 items-center gap-1 rounded-lg border px-3 text-sm font-bold",
-        active ? "border-slate-800 bg-slate-800 text-white" : "border-slate-300 bg-surface text-slate-700",
+        "flex min-h-12 items-center gap-1 rounded-lg border px-3 text-sm font-bold",
+        active ? "border-foreground bg-foreground text-white" : "border-border bg-surface text-muted",
       )}
     >
       <Icon className="h-4 w-4" aria-hidden />
@@ -127,16 +127,16 @@ function DayList({
               className={cn(
                 "tap flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm",
                 DAY_STATE_CELL_CLASS[state],
-                isToday && "ring-2 ring-slate-500",
+                isToday && "ring-2 ring-muted",
                 date === selectedDate && "outline outline-2 outline-offset-1 outline-primary-solid",
               )}
             >
-              <span className="font-bold text-slate-800">
+              <span className="font-bold text-foreground">
                 {formatShortJp(date)}
                 {isToday ? <span className="ml-1 text-xs">（今日）</span> : null}
               </span>
               {c.total > 0 ? (
-                <span className="tabular flex flex-wrap items-center justify-end gap-x-2 text-xs text-slate-700">
+                <span className="tabular flex flex-wrap items-center justify-end gap-x-2 text-xs text-muted">
                   <span className={cn("font-bold", DAY_STATE_TEXT_CLASS[state])}>
                     {meta.symbol} {meta.label}
                   </span>

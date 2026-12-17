@@ -46,7 +46,7 @@ export default async function CalendarDatePage({
           <TodaySummary summary={summary} title="この日の実施状況" />
           {groups.map((g) => (
             <section key={g.key}>
-              <h2 className="mb-2 text-sm font-bold text-slate-700">
+              <h2 className="mb-2 text-sm font-bold text-muted">
                 {slotLabel(g.key, store.timeSlots)}
               </h2>
               <ul className="space-y-1.5">
@@ -54,16 +54,16 @@ export default async function CalendarDatePage({
                   <li key={t.id}>
                     <Link
                       href={`/today/${t.id}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-sm"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-2.5 text-sm"
                     >
                       <div className="min-w-0">
-                        <span className="font-bold text-slate-800">{t.masterName}</span>
+                        <span className="font-bold text-foreground">{t.masterName}</span>
                         {t.originTaskId ? (
                           <span className="ml-1 rounded-md border border-info-border bg-info-subtle px-1.5 text-xs font-bold text-info-fg">
                             ↪ 繰越
                           </span>
                         ) : null}
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-muted">
                           {t.completedByName
                             ? `${formatInstantJst(t.completedAt)} ${t.completedByName}`
                             : t.areaLabel || t.categoryLabel || ""}
@@ -72,7 +72,7 @@ export default async function CalendarDatePage({
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         {t.photoCount > 0 ? (
-                          <span className="text-xs text-slate-600">📷{t.photoCount}</span>
+                          <span className="text-xs text-muted">📷{t.photoCount}</span>
                         ) : null}
                         <StatusBadge status={t.status} />
                       </div>

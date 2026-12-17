@@ -42,7 +42,7 @@ export function MobileMenuOverlay({
               "tap flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold",
               active
                 ? "bg-primary-subtle text-primary-fg ring-1 ring-primary-border"
-                : "bg-background text-slate-700",
+                : "bg-background text-muted",
             )}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -83,7 +83,7 @@ export function MobileBottomTabs({
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative flex h-[var(--bottom-nav-h)] flex-col items-center justify-center gap-0.5 text-xs font-bold",
-              active ? "text-primary-fg" : "text-slate-600",
+              active ? "text-primary-fg" : "text-muted",
             )}
           >
             {active ? (

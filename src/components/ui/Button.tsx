@@ -9,16 +9,16 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
 const VARIANTS: Record<Variant, string> = {
   // primary = 操作専用色（#0F766E）。状態表示には使わない。
   primary:
-    "bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-slate-300 disabled:text-slate-600",
+    "bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-border disabled:text-muted",
   secondary:
-    "border border-slate-300 bg-surface text-foreground hover:bg-background disabled:opacity-50",
-  ghost: "text-slate-700 hover:bg-slate-100 disabled:opacity-50",
+    "border border-border bg-surface text-foreground hover:bg-background disabled:opacity-50",
+  ghost: "text-muted hover:bg-background disabled:opacity-50",
   danger:
-    "bg-danger-solid text-white hover:bg-danger-fg disabled:bg-slate-300 disabled:text-slate-600",
+    "bg-danger-solid text-white hover:bg-danger-fg disabled:bg-border disabled:text-muted",
   // 後方互換の別名: 既存の呼び出し（完了ボタン等）は「操作」なので primary と同じ見た目。
   // 完了「状態」は Badge(done) の ✓ + テキスト + success 色で示し、primary と混同させない。
   success:
-    "bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-slate-300 disabled:text-slate-600",
+    "bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-border disabled:text-muted",
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,7 +38,7 @@ export function Button({
     <button
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-lg font-bold transition-colors disabled:cursor-not-allowed",
-        size === "sm" && "min-h-9 px-3 py-1.5 text-sm",
+        size === "sm" && "min-h-11 px-3 py-1.5 text-sm",
         size === "md" && "px-4 py-2.5 text-sm tap",
         size === "lg" && "w-full px-5 py-3.5 text-base tap-lg",
         VARIANTS[variant],

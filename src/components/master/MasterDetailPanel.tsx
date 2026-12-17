@@ -41,7 +41,7 @@ export function MasterDetailPanel({
 
   return (
     <details className="group mt-1 max-w-xl">
-      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-0.5 rounded-md text-xs font-bold text-primary-fg hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="tap inline-flex cursor-pointer list-none items-center gap-0.5 rounded-md text-xs font-bold text-primary-fg hover:underline [&::-webkit-details-marker]:hidden">
         <ChevronRight
           className="h-3.5 w-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
           aria-hidden
@@ -52,7 +52,7 @@ export function MasterDetailPanel({
         {rows.map((r) => (
           <div key={r.label} className="contents">
             <dt className="font-bold text-muted">{r.label}</dt>
-            <dd className="whitespace-pre-wrap break-words text-slate-800">{r.value || "—"}</dd>
+            <dd className="whitespace-pre-wrap break-words text-foreground">{r.value || "—"}</dd>
           </div>
         ))}
       </dl>

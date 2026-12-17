@@ -24,10 +24,10 @@ export function ProgressBar({
           {done}
           <span className="text-lg text-muted"> / {total}</span>
         </span>
-        <span className="tabular text-2xl font-bold text-slate-700">{pct}%</span>
+        <span className="tabular text-2xl font-bold text-muted">{pct}%</span>
       </div>
       <div
-        className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200"
+        className="mt-2 h-3 w-full overflow-hidden rounded-full bg-border"
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
@@ -50,7 +50,7 @@ export function MiniBar({
   value,
   max,
   suffix = "",
-  tone = "bg-slate-600",
+  tone = "bg-muted",
 }: {
   label: string;
   value: number;
@@ -61,10 +61,10 @@ export function MiniBar({
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-28 shrink-0 truncate text-slate-700" title={label}>
+      <span className="w-28 shrink-0 truncate text-muted" title={label}>
         {label}
       </span>
-      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-background" aria-hidden>
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${pct}%` }} />
       </div>
       <span className="tabular w-14 shrink-0 text-right font-bold text-foreground">

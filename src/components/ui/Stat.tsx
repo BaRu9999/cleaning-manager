@@ -24,7 +24,7 @@ export function Stat({
     <div
       className={cn(
         "rounded-xl border bg-surface p-3 shadow-sm",
-        emphasis ? "border-slate-300" : "border-border",
+        emphasis ? "border-muted" : "border-border",
       )}
     >
       <div className="text-xs font-semibold text-muted">{label}</div>

@@ -212,7 +212,7 @@ export function AssignmentBoard({
         {/* スタッフ別の負荷（既存データの件数・推定分のみ。バーは最大の人に対する割合） */}
         {assigneeGroups.length > 0 ? (
           <section aria-labelledby="load-heading" className="space-y-1.5">
-            <h3 id="load-heading" className="text-sm font-bold text-slate-700">
+            <h3 id="load-heading" className="text-sm font-bold text-muted">
               スタッフ別の負荷（推定作業時間）
             </h3>
             <ul className="space-y-1.5">
@@ -220,24 +220,24 @@ export function AssignmentBoard({
                 const pct = loadBarPercent(g.totalMinutes, maxMinutes);
                 return (
                   <li key={g.key} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 text-sm">
-                    <span className="truncate font-bold text-slate-800" title={g.name}>
+                    <span className="truncate font-bold text-foreground" title={g.name}>
                       {g.name}
                       {!g.onShift ? <span className="ml-1 text-xs font-normal text-warning-fg">（出勤外）</span> : null}
                     </span>
                     <span
-                      className="h-3 overflow-hidden rounded-full bg-slate-100"
+                      className="h-3 overflow-hidden rounded-full bg-background"
                       role="img"
                       aria-label={`${g.name}: ${g.tasks.length}件・${g.totalMinutes}分（最大の${pct}%）`}
                     >
                       <span
                         className={cn(
                           "block h-full rounded-full",
-                          g.tasks.length === 0 ? "bg-transparent" : "bg-slate-600",
+                          g.tasks.length === 0 ? "bg-transparent" : "bg-muted",
                         )}
                         style={{ width: `${pct}%` }}
                       />
                     </span>
-                    <span className="tabular w-28 text-right text-xs font-bold text-slate-700">
+                    <span className="tabular w-28 text-right text-xs font-bold text-muted">
                       {g.tasks.length}件・{g.totalMinutes}分
                     </span>
                   </li>
@@ -262,7 +262,7 @@ export function AssignmentBoard({
               onClick={() => setView(v)}
               className={cn(
                 "tap rounded-lg border px-3 text-sm font-bold",
-                view === v ? "border-slate-800 bg-slate-800 text-white" : "border-slate-300 bg-surface text-slate-700",
+                view === v ? "border-foreground bg-foreground text-white" : "border-border bg-surface text-muted",
               )}
             >
               {label}
@@ -321,16 +321,16 @@ function GroupBlock({
       )}
     >
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
-        <h3 className={cn("text-sm font-bold", isUnassigned ? "text-warning-fg" : "text-slate-800")}>
+        <h3 className={cn("text-sm font-bold", isUnassigned ? "text-warning-fg" : "text-foreground")}>
           {isUnassigned ? "! 未割当" : g.name}
           {view === "staff" && g.positions.length > 0 ? (
-            <span className="ml-1 text-xs font-normal text-slate-600">（{g.positions.join("・")}）</span>
+            <span className="ml-1 text-xs font-normal text-muted">（{g.positions.join("・")}）</span>
           ) : null}
           {view === "staff" && !isUnassigned && !g.onShift ? (
             <span className="ml-1 text-xs font-normal text-warning-fg">出勤外の担当</span>
           ) : null}
         </h3>
-        <span className="tabular text-xs font-bold text-slate-600">
+        <span className="tabular text-xs font-bold text-muted">
           {g.tasks.length}件 ・ 合計{g.totalMinutes}分 ・ {g.totalPoints}pt
         </span>
       </div>
@@ -384,7 +384,7 @@ function TaskRow({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1">
-            <span className="font-bold text-slate-800">{t.masterName}</span>
+            <span className="font-bold text-foreground">{t.masterName}</span>
             {t.priority === "high" ? (
               <span className="rounded-md border border-warning-border bg-warning-subtle px-1.5 text-xs font-bold text-warning-fg">
                 ▲ 優先度{PRIORITY_LABELS.high}
@@ -392,7 +392,7 @@ function TaskRow({
             ) : null}
             {t.status !== "pending" ? <StatusBadge status={t.status} /> : null}
           </div>
-          <div className="text-xs text-slate-600">
+          <div className="text-xs text-muted">
             {t.areaLabel ?? "—"} ・ {t.slotLabel}
             {t.dueLabel ? ` ・ 期限${t.dueLabel}` : ""} ・ {formatWorkload(t.estimatedMinutes)}
             {t.position ? ` ・ ${t.position}` : ""}
@@ -433,8 +433,8 @@ function TaskRow({
             className={cn(
               "tap flex items-center gap-1 rounded-md border px-2.5 text-xs font-bold",
               t.assignmentLocked
-                ? "border-slate-800 bg-slate-800 text-white"
-                : "border-slate-300 bg-surface text-slate-700",
+                ? "border-foreground bg-foreground text-white"
+                : "border-border bg-surface text-muted",
             )}
           >
             {t.assignmentLocked ? (
@@ -459,7 +459,7 @@ function TaskRow({
         >
           <p className="text-sm text-foreground">
             {describeAssigneeChange(t.masterName, t.assigneeName, toName)}
-            <span className="block text-xs text-slate-700">保存すると、この担当は固定され自動割当で上書きされません。</span>
+            <span className="block text-xs text-muted">保存すると、この担当は固定され自動割当で上書きされません。</span>
           </p>
           <div className="mt-2 flex gap-2">
             <Button onClick={onConfirm} disabled={pending}>

@@ -15,17 +15,17 @@ const ACTION_LABELS: Record<LogAction, string> = {
 
 export function LogTimeline({ logs }: { logs: CleaningLog[] }) {
   if (logs.length === 0) {
-    return <p className="text-xs text-slate-400">操作履歴はありません</p>;
+    return <p className="text-xs text-muted">操作履歴はありません</p>;
   }
   return (
     <ol className="space-y-2">
       {logs.map((l) => (
         <li key={l.id} className="flex gap-2 text-xs">
-          <span className="tabular w-20 shrink-0 text-slate-400">
+          <span className="tabular w-20 shrink-0 text-muted">
             {formatInstantJst(l.createdAt)}
           </span>
-          <span className="font-bold text-slate-700">{ACTION_LABELS[l.action]}</span>
-          <span className="text-slate-500">
+          <span className="font-bold text-muted">{ACTION_LABELS[l.action]}</span>
+          <span className="text-muted">
             {l.actorName ?? "システム"}
             {l.actualMinutes != null ? ` ・ ${l.actualMinutes}分` : ""}
             {l.comment ? ` ・ ${l.comment}` : ""}

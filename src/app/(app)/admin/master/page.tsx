@@ -98,7 +98,7 @@ export default async function MasterListPage({
           {m.name}
         </Link>
       ) : (
-        <span className="font-bold text-slate-900">{m.name}</span>
+        <span className="font-bold text-foreground">{m.name}</span>
       )}
       {m.priority === "high" ? <Badge tone="high">▲ 優先</Badge> : null}
       {m.priority === "low" ? <Badge tone="neutral">▽ 優先度低</Badge> : null}
@@ -179,9 +179,9 @@ export default async function MasterListPage({
       </div>
       <dl className="grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1 text-sm">
         <dt className="text-muted">場所</dt>
-        <dd className="text-slate-800">{areaOf(m)}</dd>
+        <dd className="text-foreground">{areaOf(m)}</dd>
         <dt className="text-muted">頻度</dt>
-        <dd className="text-slate-800">{frequencyOf(m)}</dd>
+        <dd className="text-foreground">{frequencyOf(m)}</dd>
         <dt className="text-muted">時間帯</dt>
         <dd>{slotBadges(m)}</dd>
         <dt className="text-muted">写真・目安</dt>
@@ -190,7 +190,7 @@ export default async function MasterListPage({
           <Badge tone="neutral">{formatWorkload(m.estimatedMinutes)}</Badge>
         </dd>
         <dt className="text-muted">担当</dt>
-        <dd className="text-slate-800">{assigneeOf(m)}</dd>
+        <dd className="text-foreground">{assigneeOf(m)}</dd>
       </dl>
       {isAdmin ? (
         <div className="flex justify-end border-t border-border pt-2">
@@ -343,7 +343,7 @@ export default async function MasterListPage({
           <a
             key={c.key}
             href={buildMasterListHref(BASE_PATH, query, [c.key])}
-            className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary-border bg-primary-subtle px-2 text-xs font-bold text-primary-fg hover:underline"
+            className="tap inline-flex items-center gap-1 rounded-md border border-primary-border bg-primary-subtle px-2 text-xs font-bold text-primary-fg hover:underline"
             aria-label={`条件「${c.label}」を外す`}
           >
             {c.label}
@@ -361,7 +361,7 @@ export default async function MasterListPage({
               "photo",
               "priority",
             ])}
-            className="inline-flex min-h-9 items-center rounded-md px-2 text-xs font-bold text-slate-700 underline"
+            className="tap inline-flex items-center rounded-md px-2 text-xs font-bold text-muted underline"
           >
             フィルタをすべて解除
           </a>

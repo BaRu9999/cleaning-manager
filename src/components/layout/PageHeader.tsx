@@ -17,7 +17,7 @@ export function PageHeader({
       {back ? (
         <Link
           href={back.href}
-          className="mb-1 inline-flex min-h-9 items-center gap-1 text-xs font-bold text-slate-600 hover:text-foreground"
+          className="mb-1 tap inline-flex items-center gap-1 text-xs font-bold text-muted hover:text-foreground"
         >
           <span aria-hidden>←</span> {back.label}
         </Link>

@@ -102,7 +102,7 @@ export function ReportEquipmentIssueForm({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3">
+    <div className="space-y-2 rounded-lg border border-danger-border bg-danger-subtle p-3">
       <Field label="内容" required hint={`例: ${EXAMPLES.join(" / ")}`}>
         <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="水漏れ" />
       </Field>

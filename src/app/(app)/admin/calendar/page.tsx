@@ -71,15 +71,15 @@ export default async function CalendarPage({
 
       {/* 表示切替（日/週/月）と移動。いずれも通常のリンク（GET）で切り替える */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <nav aria-label="表示単位" className="inline-flex rounded-lg border border-slate-300 bg-surface p-0.5">
+        <nav aria-label="表示単位" className="inline-flex rounded-lg border border-border bg-surface p-0.5">
           {CALENDAR_MODES.map((m) => (
             <Link
               key={m}
               href={calendarHref(BASE, { mode: m, date })}
               aria-current={m === mode ? "page" : undefined}
               className={cn(
-                "flex min-h-10 min-w-14 items-center justify-center rounded-md px-3 text-sm font-bold",
-                m === mode ? "bg-slate-800 text-white" : "text-slate-700 hover:bg-background",
+                "flex min-h-12 min-w-14 items-center justify-center rounded-md px-3 text-sm font-bold",
+                m === mode ? "bg-foreground text-white" : "text-muted hover:bg-background",
               )}
             >
               {CALENDAR_MODE_LABELS[m]}
@@ -90,7 +90,7 @@ export default async function CalendarPage({
         <div className="flex items-center gap-1.5">
           <Link
             href={calendarHref(BASE, { mode, date: shiftAnchor(mode, date, -1) })}
-            className="tap inline-flex items-center gap-0.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-bold text-slate-700"
+            className="tap inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-muted"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
             {PREV_LABEL[mode]}
@@ -109,7 +109,7 @@ export default async function CalendarPage({
           </Link>
           <Link
             href={calendarHref(BASE, { mode, date: shiftAnchor(mode, date, 1) })}
-            className="tap inline-flex items-center gap-0.5 rounded-lg border border-slate-300 bg-surface px-3 text-sm font-bold text-slate-700"
+            className="tap inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-muted"
           >
             {NEXT_LABEL[mode]}
             <ChevronRight className="h-4 w-4" aria-hidden />

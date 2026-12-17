@@ -42,7 +42,7 @@ export function FlashToast() {
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-success-fg hover:bg-white/60"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-success-fg hover:bg-surface/60"
             aria-label="通知を閉じる"
           >
             <X className="h-4 w-4" aria-hidden />

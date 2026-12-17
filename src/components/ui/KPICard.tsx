@@ -38,7 +38,7 @@ export function KPICard({
       className={cn(
         "h-full rounded-xl border bg-surface p-3 shadow-sm transition-colors",
         attention ? cn("border-l-4 border-border", TONE_ACCENT_CLASS[tone]) : "border-border",
-        href && "group-hover:border-slate-300",
+        href && "group-hover:border-muted",
       )}
     >
       <div className="flex items-center justify-between gap-1">

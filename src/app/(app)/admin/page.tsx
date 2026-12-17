@@ -54,7 +54,7 @@ const ATTENTION_KIND_ORDER: AttentionKind[] = ["overdue", "high", "unassigned", 
 const ATTENTION_CHIP_CLASS: Record<AttentionKind, string> = {
   overdue: "border-danger-border bg-danger-subtle text-danger-fg",
   high: "border-warning-border bg-warning-subtle text-warning-fg",
-  unassigned: "border-border bg-surface text-slate-700",
+  unassigned: "border-border bg-surface text-muted",
   carriedOver: "border-info-border bg-info-subtle text-info-fg",
 };
 
@@ -90,12 +90,12 @@ function CompareRow({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className={cn("font-bold", emphasis ? "text-foreground" : "text-slate-700")}>
+        <span className={cn("font-bold", emphasis ? "text-foreground" : "text-muted")}>
           {label}
           <span className="ml-1 text-xs font-normal text-muted">{period}</span>
         </span>
         <span className="tabular whitespace-nowrap">
-          <span className={cn("font-bold", emphasis ? "text-xl text-foreground" : "text-base text-slate-700")}>
+          <span className={cn("font-bold", emphasis ? "text-xl text-foreground" : "text-base text-muted")}>
             {c.planned > 0 ? `${c.rate}%` : "—"}
           </span>
           <span className="ml-1 text-xs text-muted">
@@ -103,9 +103,9 @@ function CompareRow({
           </span>
         </span>
       </div>
-      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
+      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-background" aria-hidden>
         <div
-          className={cn("h-full rounded-full", emphasis ? TONE_BAR_CLASS[rateTone(c.rate)] : "bg-slate-400")}
+          className={cn("h-full rounded-full", emphasis ? TONE_BAR_CLASS[rateTone(c.rate)] : "bg-muted")}
           style={{ width: `${c.planned > 0 ? Math.min(100, c.rate) : 0}%` }}
         />
       </div>
@@ -202,7 +202,7 @@ export default async function AdminDashboardPage() {
           action={
             <Link
               href="/today"
-              className="inline-flex min-h-9 items-center text-xs font-bold text-primary-fg hover:underline"
+              className="tap inline-flex items-center text-xs font-bold text-primary-fg hover:underline"
             >
               今日の清掃 →
             </Link>
@@ -254,7 +254,7 @@ export default async function AdminDashboardPage() {
                   <li key={task.id}>
                     <Link
                       href={`/today/${task.id}`}
-                      className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-slate-300"
+                      className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-muted"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold text-foreground">
@@ -277,7 +277,7 @@ export default async function AdminDashboardPage() {
                 <p className="pt-2 text-center">
                   <Link
                     href="/today"
-                    className="inline-flex min-h-10 items-center text-sm font-bold text-primary-fg hover:underline"
+                    className="tap inline-flex items-center text-sm font-bold text-primary-fg hover:underline"
                   >
                     残り {attention.total - attentionShown.length} 件を今日の清掃で確認する →
                   </Link>
@@ -339,7 +339,7 @@ export default async function AdminDashboardPage() {
             action={
               <Link
                 href="/admin/analysis"
-                className="inline-flex min-h-9 items-center text-xs font-bold text-primary-fg hover:underline"
+                className="tap inline-flex items-center text-xs font-bold text-primary-fg hover:underline"
               >
                 分析 →
               </Link>
@@ -391,7 +391,7 @@ export default async function AdminDashboardPage() {
             action={
               <Link
                 href="/admin/assignments"
-                className="inline-flex min-h-9 items-center text-xs font-bold text-primary-fg hover:underline"
+                className="tap inline-flex items-center text-xs font-bold text-primary-fg hover:underline"
               >
                 出勤・割当 →
               </Link>
@@ -421,7 +421,7 @@ export default async function AdminDashboardPage() {
             action={
               <Link
                 href="/admin/analysis"
-                className="inline-flex min-h-9 items-center text-xs font-bold text-primary-fg hover:underline"
+                className="tap inline-flex items-center text-xs font-bold text-primary-fg hover:underline"
               >
                 詳細 →
               </Link>

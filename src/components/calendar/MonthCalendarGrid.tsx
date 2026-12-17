@@ -19,7 +19,7 @@ export const DAY_STATE_CELL_CLASS: Record<DayState, string> = {
   inProgress: "bg-info-subtle border-info-border",
   settled: "bg-success-subtle border-success-border",
   done: "bg-success-subtle border-success-border",
-  skipped: "bg-slate-50 border-border",
+  skipped: "bg-background border-border",
 };
 
 export const DAY_STATE_TEXT_CLASS: Record<DayState, string> = {
@@ -29,7 +29,7 @@ export const DAY_STATE_TEXT_CLASS: Record<DayState, string> = {
   inProgress: "text-info-fg",
   settled: "text-success-fg",
   done: "text-success-fg",
-  skipped: "text-slate-600",
+  skipped: "text-muted",
 };
 
 /**
@@ -106,7 +106,7 @@ export function MonthCalendarGrid({
               className={cn(
                 "flex min-h-14 flex-col rounded-lg border p-1 text-left sm:min-h-20 sm:p-1.5",
                 DAY_STATE_CELL_CLASS[state],
-                isToday && "ring-2 ring-slate-500",
+                isToday && "ring-2 ring-muted",
                 isSelected && "outline outline-2 outline-offset-1 outline-primary-solid",
               )}
             >
@@ -114,7 +114,7 @@ export function MonthCalendarGrid({
                 <span
                   className={cn(
                     "tabular text-xs font-bold",
-                    isToday ? "rounded bg-slate-800 px-1 text-white" : "text-slate-700",
+                    isToday ? "rounded bg-foreground px-1 text-white" : "text-muted",
                   )}
                 >
                   {dayNum}
@@ -149,7 +149,7 @@ export function MonthCalendarGrid({
 export function CalendarLegend({ className }: { className?: string }) {
   const states: DayState[] = ["overdue", "open", "done", "skipped"];
   return (
-    <ul className={cn("flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-700", className)} aria-label="凡例">
+    <ul className={cn("flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted", className)} aria-label="凡例">
       {states.map((s) => (
         <li key={s} className="flex items-center gap-1">
           <span
@@ -166,7 +166,7 @@ export function CalendarLegend({ className }: { className?: string }) {
         </li>
       ))}
       <li className="flex items-center gap-1">
-        <span className="inline-flex h-4 w-4 rounded border border-border ring-2 ring-slate-500" aria-hidden />
+        <span className="inline-flex h-4 w-4 rounded border border-border ring-2 ring-muted" aria-hidden />
         今日
       </li>
     </ul>

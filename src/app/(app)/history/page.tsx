@@ -112,7 +112,7 @@ export default async function HistoryPage({
               <a
                 key={c.key}
                 href={buildHistoryHref(query, [c.key])}
-                className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary-border bg-primary-subtle px-2 text-xs font-bold text-primary-fg hover:underline"
+                className="tap inline-flex items-center gap-1 rounded-md border border-primary-border bg-primary-subtle px-2 text-xs font-bold text-primary-fg hover:underline"
                 aria-label={`条件「${c.label}」を外す`}
               >
                 {c.label}
@@ -121,7 +121,7 @@ export default async function HistoryPage({
             ))}
             <a
               href={clearHistoryFiltersHref(query)}
-              className="inline-flex min-h-9 items-center rounded-md px-2 text-xs font-bold text-foreground underline"
+              className="tap inline-flex items-center rounded-md px-2 text-xs font-bold text-foreground underline"
             >
               条件をすべて解除（期間は維持）
             </a>

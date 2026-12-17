@@ -21,7 +21,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 flex items-center gap-1 text-sm font-bold text-slate-700">
+      <span className="mb-1 flex items-center gap-1 text-sm font-bold text-muted">
         {label}
         {required ? <span className="text-danger-fg" aria-hidden>*</span> : null}
       </span>
@@ -38,7 +38,7 @@ export function Field({
 }
 
 const inputCls =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-base text-foreground outline-none focus:border-primary-solid focus:ring-1 focus:ring-muted";
 
 export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(inputCls, props.className)} />;
@@ -71,11 +71,11 @@ export function Checkbox({
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
-    <label className="tap flex items-center gap-2 text-sm font-semibold text-slate-700">
+    <label className="tap flex items-center gap-2 text-sm font-semibold text-muted">
       <input
         type="checkbox"
         {...rest}
-        className="h-5 w-5 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
+        className="h-5 w-5 rounded border-border text-foreground focus:ring-muted"
       />
       {label}
     </label>

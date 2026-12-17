@@ -40,7 +40,7 @@ export function DataTable<T>({
 }) {
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+      <p className="rounded-xl border border-dashed border-border bg-background px-4 py-8 text-center text-sm text-muted">
         {emptyMessage}
       </p>
     );
@@ -97,7 +97,7 @@ export function DataTable<T>({
                 {restCols.map((c) => (
                   <div key={c.key} className="flex items-baseline justify-between gap-2">
                     <dt className="shrink-0 text-muted">{c.header}</dt>
-                    <dd className="min-w-0 text-right text-slate-700">{c.render(row)}</dd>
+                    <dd className="min-w-0 text-right text-muted">{c.render(row)}</dd>
                   </div>
                 ))}
               </dl>

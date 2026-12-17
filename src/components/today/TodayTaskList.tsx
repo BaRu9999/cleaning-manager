@@ -107,7 +107,7 @@ export function TodayTaskList({
               "tap flex-1 rounded-lg border px-1 text-center text-sm font-bold",
               filter === f.key
                 ? "border-primary-solid bg-primary-solid text-white"
-                : "border-border bg-surface text-slate-700 hover:bg-background",
+                : "border-border bg-surface text-muted hover:bg-background",
             )}
           >
             {f.label}
@@ -165,7 +165,7 @@ export function TodayTaskList({
             const expanded = showFinished[g.key] ?? false;
             return (
               <section key={g.key}>
-                <h2 className="mb-2 flex items-baseline gap-2 text-sm font-bold text-slate-700">
+                <h2 className="mb-2 flex items-baseline gap-2 text-sm font-bold text-muted">
                   {slotLabel(g.key, timeSlots)}
                   {/* 件数は「先に対応」へ移したタスクも含む時間帯全体の値（従来と同じ意味） */}
                   <span className="tabular text-xs font-normal text-muted">
@@ -185,7 +185,7 @@ export function TodayTaskList({
                           setShowFinished((s) => ({ ...s, [g.key]: !expanded }))
                         }
                         aria-expanded={expanded}
-                        className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-border bg-surface text-sm font-bold text-slate-700 hover:bg-background"
+                        className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-border bg-surface text-sm font-bold text-muted hover:bg-background"
                       >
                         {expanded ? (
                           <ChevronDown className="h-4 w-4" aria-hidden />

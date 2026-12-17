@@ -41,7 +41,7 @@ export function Sidebar({
         aria-label={collapsed ? "メニューを展開する" : "メニューを折りたたむ"}
         title={collapsed ? "メニューを展開する" : "メニューを折りたたむ"}
         className={cn(
-          "flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-xs font-bold text-muted hover:bg-slate-100",
+          "flex min-h-12 items-center gap-2 rounded-lg px-2.5 text-xs font-bold text-muted hover:bg-background",
           collapsed && "justify-center px-0",
         )}
       >
@@ -77,11 +77,11 @@ export function Sidebar({
                   aria-label={collapsed ? item.label : undefined}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    "flex min-h-10 items-center gap-2 rounded-lg border-l-4 py-2 text-sm font-bold transition-colors",
+                    "flex min-h-12 items-center gap-2 rounded-lg border-l-4 py-2 text-sm font-bold transition-colors",
                     collapsed ? "justify-center px-0" : "px-2",
                     active
                       ? "border-l-primary-solid bg-primary-subtle text-primary-fg"
-                      : "border-l-transparent text-slate-700 hover:bg-slate-100",
+                      : "border-l-transparent text-muted hover:bg-background",
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden />

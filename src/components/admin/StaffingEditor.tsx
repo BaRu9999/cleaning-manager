@@ -121,9 +121,9 @@ export function StaffingEditor({
       <CardBody className="space-y-1">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         {staffOptions.length === 0 ? (
-          <p className="text-sm text-slate-400">在籍スタッフがいません。</p>
+          <p className="text-sm text-muted">在籍スタッフがいません。</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {staffOptions.map((s) => {
               const r = rows[s.id]!;
               const open = expanded === s.id;
@@ -133,13 +133,13 @@ export function StaffingEditor({
                     <label className="tap flex flex-1 items-center gap-2">
                       <input
                         type="checkbox"
-                        className="h-5 w-5 rounded border-slate-300"
+                        className="h-5 w-5 rounded border-border"
                         checked={r.present}
                         onChange={(e) => patch(s.id, { present: e.target.checked })}
                       />
-                      <span className="text-sm font-bold text-slate-800">{s.displayName}</span>
+                      <span className="text-sm font-bold text-foreground">{s.displayName}</span>
                       {r.present && r.positions.length > 0 ? (
-                        <span className="text-xs font-bold text-slate-600">
+                        <span className="text-xs font-bold text-muted">
                           （{r.positions.join("・")}）
                         </span>
                       ) : null}
@@ -149,7 +149,7 @@ export function StaffingEditor({
                         type="button"
                         onClick={() => setExpanded(open ? null : s.id)}
                         aria-expanded={open}
-                        className="tap px-2 text-xs font-bold text-slate-600"
+                        className="tap px-2 text-xs font-bold text-muted"
                       >
                         詳細{open ? " ▲" : " ▼"}
                       </button>
@@ -166,8 +166,8 @@ export function StaffingEditor({
                             className={cn(
                               "tap rounded-full border px-3 py-1 text-xs font-bold",
                               r.positions.includes(p)
-                                ? "border-slate-900 bg-slate-900 text-white"
-                                : "border-slate-300 bg-white text-slate-600",
+                                ? "border-foreground bg-foreground text-white"
+                                : "border-border bg-surface text-muted",
                             )}
                           >
                             {p}
@@ -179,20 +179,20 @@ export function StaffingEditor({
                           type="time"
                           value={r.startTime}
                           onChange={(e) => patch(s.id, { startTime: e.target.value })}
-                          className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                          className="rounded-lg border border-border px-2 py-1.5 text-sm"
                           aria-label="出勤時間"
                         />
                         <input
                           type="time"
                           value={r.endTime}
                           onChange={(e) => patch(s.id, { endTime: e.target.value })}
-                          className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                          className="rounded-lg border border-border px-2 py-1.5 text-sm"
                           aria-label="退勤時間"
                         />
-                        <label className="tap flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                        <label className="tap flex items-center gap-1.5 text-xs font-bold text-muted">
                           <input
                             type="checkbox"
-                            className="h-4 w-4 rounded border-slate-300"
+                            className="h-4 w-4 rounded border-border"
                             checked={r.availableForCleaning}
                             onChange={(e) => patch(s.id, { availableForCleaning: e.target.checked })}
                           />

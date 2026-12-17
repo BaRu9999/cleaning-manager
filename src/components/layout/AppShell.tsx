@@ -80,7 +80,7 @@ export function AppShell({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="tap flex min-w-12 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden"
+              className="tap flex min-w-12 items-center justify-center rounded-lg text-muted hover:bg-background md:hidden"
               aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
@@ -99,15 +99,15 @@ export function AppShell({
           <div className="flex items-center gap-1">
             <Link
               href="/profile"
-              className="flex min-h-10 items-center rounded-lg px-2 hover:bg-slate-100"
+              className="flex min-h-12 items-center rounded-lg px-2 hover:bg-background"
               title="プロフィール"
             >
               <span
                 className={cn(
                   "rounded-md border px-2 py-0.5 text-xs font-bold",
                   role === "admin"
-                    ? "border-slate-700 bg-slate-800 text-white"
-                    : "border-border bg-slate-100 text-slate-700",
+                    ? "border-foreground bg-foreground text-white"
+                    : "border-border bg-background text-muted",
                 )}
               >
                 {ROLE_LABELS[role]}
@@ -116,7 +116,7 @@ export function AppShell({
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="tap rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="tap rounded-lg px-2 text-xs font-bold text-muted hover:bg-background"
                 title={displayName}
               >
                 ログアウト

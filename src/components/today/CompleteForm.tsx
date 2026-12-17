@@ -279,14 +279,14 @@ export function CompleteForm({
 
   if (finished) {
     return (
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <p className="text-sm text-slate-600">
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <p className="text-sm text-muted">
           このタスクは{status === "done" ? "完了済み" : "スキップ済み"}です。
           {canOperate ? "" : " 変更は管理者に依頼してください。"}
         </p>
         {photos.length > 0 ? (
           <div>
-            <p className="mb-1.5 text-sm font-bold text-slate-700">
+            <p className="mb-1.5 text-sm font-bold text-muted">
               登録写真 <span className="tabular font-normal text-muted">（{photos.length}枚）</span>
             </p>
             <PhotoGrid photos={photos} />
@@ -299,7 +299,7 @@ export function CompleteForm({
   const canAddPhoto = photoRequirement !== "none" && photos.length < MAX_PHOTOS_PER_TASK;
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
       {optimisticStatus !== "in_progress" ? (
         <Button variant="secondary" onClick={start} disabled={pending} className="w-full">
           <Play className="h-4 w-4" aria-hidden />
@@ -318,7 +318,7 @@ export function CompleteForm({
             写真
           </h2>
           {photoRequirement !== "none" ? (
-            <span className="tabular text-sm font-bold text-slate-700">
+            <span className="tabular text-sm font-bold text-muted">
               {photoCountLabel(photos.length, MAX_PHOTOS_PER_TASK)}
             </span>
           ) : null}
@@ -412,7 +412,7 @@ export function CompleteForm({
               className="max-w-[8rem]"
               aria-label="実際にかかった時間（分）"
             />
-            <span className="text-sm font-bold text-slate-700">分</span>
+            <span className="text-sm font-bold text-muted">分</span>
           </span>
         </Field>
         {draftAvailable ? (
@@ -448,7 +448,7 @@ export function CompleteForm({
 
       {/* --- 完了できないとき（既存機能の配置整理のみ） --- */}
       <section aria-labelledby="cannot-heading" className="space-y-2 border-t border-border pt-4">
-        <h2 id="cannot-heading" className="text-sm font-bold text-slate-700">
+        <h2 id="cannot-heading" className="text-sm font-bold text-muted">
           完了できないとき
         </h2>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -503,7 +503,7 @@ function PhotoGrid({
 }) {
   if (photos.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-slate-300 bg-background px-3 py-4 text-center text-sm text-muted">
+      <p className="rounded-lg border border-dashed border-border bg-background px-3 py-4 text-center text-sm text-muted">
         写真はまだありません
       </p>
     );
@@ -513,7 +513,7 @@ function PhotoGrid({
       {photos.map((p, i) => (
         <li
           key={p.id}
-          className="relative aspect-square overflow-hidden rounded-xl border border-border bg-slate-100"
+          className="relative aspect-square overflow-hidden rounded-xl border border-border bg-background"
         >
           {p.signedUrl ? (
             // 拡大確認用に別タブで原寸を開く（現在の画面・入力内容はそのまま）
@@ -522,7 +522,7 @@ function PhotoGrid({
               <img src={p.signedUrl} alt={`清掃写真 ${i + 1}枚目`} className="h-full w-full object-cover" />
             </a>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-slate-600">
+            <div className="flex h-full items-center justify-center text-xs text-muted">
               読み込み不可
             </div>
           )}

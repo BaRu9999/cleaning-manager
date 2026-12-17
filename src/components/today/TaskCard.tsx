@@ -136,7 +136,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
             <span
               className={cn(
                 "text-base font-bold",
-                optimisticStatus === "skipped" ? "text-slate-600" : "text-foreground",
+                optimisticStatus === "skipped" ? "text-muted" : "text-foreground",
               )}
             >
               {task.masterName}
@@ -145,7 +145,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
             {task.originTaskId ? <Badge tone="info">前日から繰越</Badge> : null}
             {task.fulfilledByTaskId ? <Badge tone="info">前倒し消化済み</Badge> : null}
           </div>
-          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-700">
+          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-muted">
             <span>場所: {task.areaLabel || task.categoryLabel || "—"}</span>
             <span>担当: {task.assigneeName || task.position || "指定なし"}</span>
             <span
@@ -180,7 +180,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
               onClick={completeQuick}
               disabled={pending}
               aria-busy={pending}
-              className="tap-lg flex w-full items-center justify-center gap-1 rounded-lg bg-primary-solid text-base font-bold text-white hover:bg-primary-solid-hover disabled:bg-slate-300 disabled:text-slate-600"
+              className="tap-lg flex w-full items-center justify-center gap-1 rounded-lg bg-primary-solid text-base font-bold text-white hover:bg-primary-solid-hover disabled:bg-border disabled:text-muted"
             >
               <Check className="h-5 w-5" aria-hidden />
               完了する
@@ -212,7 +212,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
               type="button"
               onClick={start}
               disabled={pending}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg text-xs font-bold text-muted hover:bg-background disabled:opacity-50"
             >
               <Play className="h-3 w-3" aria-hidden />
               開始のみ記録
@@ -222,7 +222,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           {optimisticStatus === "done" || optimisticStatus === "skipped" ? (
             <Link
               href={`/today/${task.id}`}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-slate-300 bg-surface text-center text-xs font-bold text-slate-700"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-border bg-surface text-center text-xs font-bold text-muted"
             >
               詳細
               <ChevronRight className="h-3 w-3" aria-hidden />

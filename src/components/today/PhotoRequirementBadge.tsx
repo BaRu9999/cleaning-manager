@@ -33,7 +33,7 @@ export function PhotoRequirementBadge({
         <span aria-hidden>{v.symbol}</span>
         {v.label}
       </span>
-      {showDescription ? <span className="text-sm text-slate-700">{v.description}</span> : null}
+      {showDescription ? <span className="text-sm text-muted">{v.description}</span> : null}
     </div>
   );
 }

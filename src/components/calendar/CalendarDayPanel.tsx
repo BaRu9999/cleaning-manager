@@ -55,7 +55,7 @@ export function CalendarDayPanel({
         action={
           <Link
             href={`/admin/calendar/${date}`}
-            className="tap inline-flex items-center rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-background"
+            className="tap inline-flex items-center rounded-lg border border-border px-3 text-sm font-bold text-muted hover:bg-background"
           >
             詳細ページ
           </Link>
@@ -84,7 +84,7 @@ export function CalendarDayPanel({
 
             {groups.map((g) => (
               <section key={g.key}>
-                <h3 className="mb-1.5 text-sm font-bold text-slate-700">
+                <h3 className="mb-1.5 text-sm font-bold text-muted">
                   {slotLabel(g.key, timeSlots)}
                   <span className="tabular ml-1 font-normal text-muted">（{g.items.length}件）</span>
                 </h3>
@@ -97,10 +97,10 @@ export function CalendarDayPanel({
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-bold text-slate-800">{t.masterName}</span>
+                            <span className="font-bold text-foreground">{t.masterName}</span>
                             {t.originTaskId ? <Badge tone="info">↪ 繰越</Badge> : null}
                           </div>
-                          <div className="text-xs text-slate-600">
+                          <div className="text-xs text-muted">
                             {t.completedByName
                               ? `${formatInstantJst(t.completedAt)} ${t.completedByName}`
                               : [t.areaLabel || t.categoryLabel, t.assigneeName ? `担当 ${t.assigneeName}` : null]
@@ -110,7 +110,7 @@ export function CalendarDayPanel({
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {t.photoCount > 0 ? (
-                            <span className="tabular inline-flex items-center gap-0.5 text-xs text-slate-600">
+                            <span className="tabular inline-flex items-center gap-0.5 text-xs text-muted">
                               <Camera className="h-3.5 w-3.5" aria-hidden />
                               <span className="sr-only">写真</span>
                               {t.photoCount}

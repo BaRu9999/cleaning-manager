@@ -116,7 +116,7 @@ export default async function TaskDetailPage({
             {secondaryMeta.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-muted">{k}</dt>
-                <dd className="font-bold text-slate-800">{v}</dd>
+                <dd className="font-bold text-foreground">{v}</dd>
               </div>
             ))}
           </dl>
@@ -134,7 +134,7 @@ export default async function TaskDetailPage({
             </p>
           ) : null}
           {task.status === "skipped" && task.skipReason ? (
-            <p className="rounded-lg border border-border bg-slate-100 p-2.5 text-sm text-slate-700">
+            <p className="rounded-lg border border-border bg-background p-2.5 text-sm text-muted">
               <span className="font-bold">⊘ スキップ理由:</span> {task.skipReason}
             </p>
           ) : null}
@@ -143,14 +143,14 @@ export default async function TaskDetailPage({
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
             <a
               href="#task-history"
-              className="tap inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-background"
+              className="tap inline-flex items-center gap-1 rounded-lg border border-border px-3 text-sm font-bold text-muted hover:bg-background"
             >
               <History className="h-4 w-4" aria-hidden />
               このタスクの操作履歴
             </a>
             <a
               href={historyHref}
-              className="tap inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-background"
+              className="tap inline-flex items-center gap-1 rounded-lg border border-border px-3 text-sm font-bold text-muted hover:bg-background"
             >
               <History className="h-4 w-4" aria-hidden />
               この清掃の過去の記録
@@ -177,7 +177,7 @@ export default async function TaskDetailPage({
                     {steps.map((s, i) => (
                       <li key={i} className="flex gap-3">
                         <span
-                          className="tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white"
+                          className="tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-bold text-white"
                           aria-hidden
                         >
                           {i + 1}

@@ -55,7 +55,7 @@ export function WeekStrip({
                 className={cn(
                   "tap flex items-center justify-between gap-2 rounded-lg border p-2.5 md:min-h-32 md:flex-col md:items-stretch md:justify-start",
                   DAY_STATE_CELL_CLASS[state],
-                  isToday && "ring-2 ring-slate-500",
+                  isToday && "ring-2 ring-muted",
                   isSelected && "outline outline-2 outline-offset-1 outline-primary-solid",
                 )}
               >
@@ -63,13 +63,13 @@ export function WeekStrip({
                   <span
                     className={cn(
                       "tabular text-sm font-bold",
-                      wd === 0 ? "text-danger-fg" : wd === 6 ? "text-info-fg" : "text-slate-800",
+                      wd === 0 ? "text-danger-fg" : wd === 6 ? "text-info-fg" : "text-foreground",
                     )}
                   >
                     {Number(date.slice(5, 7))}/{Number(date.slice(8, 10))}({WEEKDAY_LABELS[wd]})
                   </span>
                   {isToday ? (
-                    <span className="rounded bg-slate-800 px-1 text-xs font-bold text-white">今日</span>
+                    <span className="rounded bg-foreground px-1 text-xs font-bold text-white">今日</span>
                   ) : null}
                 </div>
                 {c.total > 0 ? (
@@ -77,14 +77,14 @@ export function WeekStrip({
                     <div className={cn("font-bold", DAY_STATE_TEXT_CLASS[state])}>
                       {meta.symbol} {meta.label}
                     </div>
-                    <div className="tabular text-slate-700">
+                    <div className="tabular text-muted">
                       予定{c.total}・完了率{c.rate}%
                     </div>
                     <div className="tabular flex flex-wrap justify-end gap-x-1.5 md:justify-start">
                       <span className="text-success-fg">✓{c.done}</span>
                       {c.open > 0 ? <span className="font-bold text-warning-fg">○{c.open}</span> : null}
                       {c.overdue > 0 ? <span className="font-bold text-danger-fg">!{c.overdue}</span> : null}
-                      {c.skipped > 0 ? <span className="text-slate-600">−{c.skipped}</span> : null}
+                      {c.skipped > 0 ? <span className="text-muted">−{c.skipped}</span> : null}
                     </div>
                   </div>
                 ) : (

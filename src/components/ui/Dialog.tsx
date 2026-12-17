@@ -35,25 +35,25 @@ export function Dialog({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-foreground/40" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative z-10 w-full max-w-md rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl"
+        className="relative z-10 w-full max-w-md rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-2">
-          {title ? <h2 className="text-base font-bold text-slate-900">{title}</h2> : <span />}
+          {title ? <h2 className="text-base font-bold text-foreground">{title}</h2> : <span />}
           <button
             type="button"
             onClick={onClose}
             aria-label="閉じる"
-            className="tap -m-1 rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+            className="tap -m-1 rounded-lg p-1 text-muted hover:bg-background"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        {children ? <div className="mt-3 text-sm text-slate-700">{children}</div> : null}
+        {children ? <div className="mt-3 text-sm text-muted">{children}</div> : null}
         {footer ? <div className="mt-4 flex justify-end gap-2">{footer}</div> : null}
       </div>
     </div>,
