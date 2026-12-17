@@ -77,6 +77,8 @@ html,
 body {
   padding: 0;
   margin: 0;
+  /* スマホでの横はみ出し防止。clip はスクロールコンテナを作らず sticky ヘッダーを壊さない */
+  overflow-x: clip;
 }
 
 body {

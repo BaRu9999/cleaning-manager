@@ -80,14 +80,14 @@ export function MonthCalendarGrid({
 
   return (
     <div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted">
+      <div className="grid grid-cols-7 gap-1 text-center [&>*]:min-w-0 text-xs font-bold text-muted">
         {WEEKDAY_LABELS.map((w, i) => (
           <div key={w} className={cn(i === 0 && "text-danger-fg", i === 6 && "text-info-fg")}>
             {w}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1 [&>*]:min-w-0">
         {cells.map((date, i) => {
           if (!date) return <div key={i} className="min-h-14 rounded-lg bg-transparent sm:min-h-20" />;
           const c = countDayStatuses(byDate.get(date) ?? []);

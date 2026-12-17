@@ -90,7 +90,7 @@ function CompareRow({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className={cn("font-bold", emphasis ? "text-foreground" : "text-muted")}>
+        <span className={cn("min-w-0 break-words font-bold", emphasis ? "text-foreground" : "text-muted")}>
           {label}
           <span className="ml-1 text-xs font-normal text-muted">{period}</span>
         </span>
@@ -174,7 +174,7 @@ export default async function AdminDashboardPage() {
   const attentionTotal = attention.total + (equipmentOpenCount > 0 ? 1 : 0);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="管理ダッシュボード"
         description={`${formatLongJp(today)} 時点。今週 ${weekStart}〜 / 今月 ${monthStart}〜`}
@@ -235,12 +235,12 @@ export default async function AdminDashboardPage() {
                   </li>
                 ) : null}
               </ul>
-              <ul className="grid gap-1.5 xl:grid-cols-2">
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5 xl:grid-cols-2">
                 {equipmentOpenCount > 0 ? (
-                  <li>
+                  <li className="min-w-0">
                     <Link
                       href="/admin/equipment-issues"
-                      className="flex min-h-12 items-center gap-2 rounded-lg border border-danger-border bg-danger-subtle px-3 py-2 text-sm hover:border-danger-solid"
+                      className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-danger-border bg-danger-subtle px-3 py-2 text-sm hover:border-danger-solid"
                     >
                       <Wrench className="h-4 w-4 shrink-0 text-danger-fg" aria-hidden />
                       <span className="flex-1 font-bold text-foreground">
@@ -251,10 +251,10 @@ export default async function AdminDashboardPage() {
                   </li>
                 ) : null}
                 {attentionShown.map(({ task, kinds }) => (
-                  <li key={task.id}>
+                  <li key={task.id} className="min-w-0">
                     <Link
                       href={`/today/${task.id}`}
-                      className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-muted"
+                      className="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:border-muted"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold text-foreground">
@@ -289,7 +289,7 @@ export default async function AdminDashboardPage() {
       </Card>
 
       {/* 2. 本日のKPI（最も参照頻度が高い） */}
-      <section aria-label="本日の指標" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <section aria-label="本日の指標" className="grid grid-cols-2 gap-2 [&>*]:min-w-0 lg:grid-cols-4">
         <KPICard
           label="今日の完了率"
           value={todayC.rate}
@@ -330,7 +330,7 @@ export default async function AdminDashboardPage() {
         />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [&>*]:min-w-0 lg:grid-cols-5">
         {/* 3. 2時点比較（既存の完了率を2期間で算出して並べるだけ。日別推移は扱わない） */}
         <Card as="section" className="lg:col-span-2">
           <CardHeader
@@ -364,7 +364,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* 4. 週次・月次・補足（毎日の優先確認事項ではないため控えめに表示） */}
-        <section aria-label="週次・月次の指標" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:col-span-3">
+        <section aria-label="週次・月次の指標" className="grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-3 lg:col-span-3">
           <KPICard label="今週の完了率" value={weekC.rate} unit="%" tone={rateTone(weekC.rate)} sub={`${weekC.done}/${weekC.planned}`} href="/admin/analysis" />
           <KPICard label="今月の完了率" value={monthC.rate} unit="%" tone={rateTone(monthC.rate)} sub={`${monthC.done}/${monthC.planned}`} href="/admin/analysis" />
           <KPICard label="今月の未実施" value={monthC.missed} unit="件" tone={monthC.missed > 0 ? "warning" : "success"} />
@@ -383,7 +383,7 @@ export default async function AdminDashboardPage() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [&>*]:min-w-0 lg:grid-cols-2">
         <Card>
           <CardHeader
             title="本日のスタッフ負荷"
@@ -435,7 +435,7 @@ export default async function AdminDashboardPage() {
                 {ranking.map((r, i) => (
                   <li key={r.masterId ?? r.masterName} className="flex items-center gap-2 text-sm">
                     <span className="w-5 text-right font-bold text-muted">{i + 1}</span>
-                    <span className="flex-1 truncate">{r.masterName}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.masterName}</span>
                     <span className="tabular font-bold text-danger-fg">未実施 {r.missRate}%</span>
                     <span className="tabular text-xs text-muted">
                       ({r.missed}/{r.planned})
@@ -450,7 +450,7 @@ export default async function AdminDashboardPage() {
 
       <Card>
         <CardHeader title="清掃場所別 完了率（今月）" subtitle="低い順" />
-        <CardBody className="grid gap-x-6 gap-y-1.5 lg:grid-cols-2">
+        <CardBody className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1.5 [&>*]:min-w-0 lg:grid-cols-2">
           {byArea.length === 0 ? (
             <EmptyState compact title="データがありません" />
           ) : (
@@ -468,7 +468,7 @@ export default async function AdminDashboardPage() {
         </CardBody>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [&>*]:min-w-0 lg:grid-cols-2">
         <Card>
           <CardHeader title="スタッフ別 実施数（今月）" />
           <CardBody className="space-y-1.5">

@@ -82,7 +82,7 @@ export function MobileBottomTabs({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex h-[var(--bottom-nav-h)] flex-col items-center justify-center gap-0.5 text-xs font-bold",
+              "relative flex h-[var(--bottom-nav-h)] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold",
               active ? "text-primary-fg" : "text-muted",
             )}
           >
@@ -90,7 +90,7 @@ export function MobileBottomTabs({
               <span className="absolute inset-x-3 top-0 h-1 rounded-b bg-primary-solid" aria-hidden />
             ) : null}
             <Icon className="h-5 w-5" aria-hidden />
-            {item.short}
+            <span className="max-w-full truncate whitespace-nowrap">{item.short}</span>
           </Link>
         );
       })}

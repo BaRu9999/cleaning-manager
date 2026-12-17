@@ -61,7 +61,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     href: "/admin/calendar",
     label: "清掃カレンダー",
-    short: "暦",
+    short: "カレンダー",
     icon: Calendar,
     group: "operations",
     adminOnly: true,
