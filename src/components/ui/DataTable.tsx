@@ -38,20 +38,20 @@ export function DataTable<T>({
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white sm:block">
+      <div className="hidden overflow-hidden rounded-xl border border-border bg-surface sm:block">
         <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-bold text-slate-500">
+          <thead className="border-b border-border bg-background text-left text-xs font-bold text-muted">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className={cn("px-3 py-2", c.className)}>
+                <th key={c.key} scope="col" className={cn("px-3 py-2", c.className)}>
                   {c.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-slate-50">
+              <tr key={rowKey(row)} className="hover:bg-background">
                 {columns.map((c) => (
                   <td key={c.key} className={cn("px-3 py-2 align-top", c.className)}>
                     {c.render(row)}
@@ -65,12 +65,12 @@ export function DataTable<T>({
 
       <div className="space-y-2 sm:hidden">
         {rows.map((row) => (
-          <div key={rowKey(row)} className="rounded-xl border border-slate-200 bg-white p-3">
-            <div className="font-bold text-slate-900">{primaryCol.render(row)}</div>
+          <div key={rowKey(row)} className="rounded-xl border border-border bg-surface p-3">
+            <div className="font-bold text-foreground">{primaryCol.render(row)}</div>
             <dl className="mt-1.5 space-y-1 text-xs">
               {restCols.map((c) => (
                 <div key={c.key} className="flex items-baseline justify-between gap-2">
-                  <dt className="shrink-0 text-slate-400">{c.header}</dt>
+                  <dt className="shrink-0 text-muted">{c.header}</dt>
                   <dd className="min-w-0 text-right text-slate-700">{c.render(row)}</dd>
                 </div>
               ))}

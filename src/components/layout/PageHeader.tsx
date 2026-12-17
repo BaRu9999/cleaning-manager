@@ -17,16 +17,16 @@ export function PageHeader({
       {back ? (
         <Link
           href={back.href}
-          className="mb-1 inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-800"
+          className="mb-1 inline-flex min-h-9 items-center gap-1 text-xs font-bold text-slate-600 hover:text-foreground"
         >
           <span aria-hidden>←</span> {back.label}
         </Link>
       ) : null}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+          <h1 className="text-xl font-bold text-foreground">{title}</h1>
           {description ? (
-            <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+            <p className="mt-0.5 text-sm text-muted">{description}</p>
           ) : null}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}

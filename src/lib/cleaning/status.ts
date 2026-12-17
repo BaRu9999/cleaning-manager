@@ -6,11 +6,11 @@ import type { TaskStatus } from "@/config/constants";
 
 /** カード全体の見た目（背景・枠） */
 export const STATUS_CARD_CLASS: Record<TaskStatus, string> = {
-  pending: "border-slate-200 bg-white",
-  in_progress: "border-sky-300 bg-sky-50",
-  done: "border-emerald-300 bg-emerald-50",
-  overdue: "border-red-300 bg-red-50",
-  skipped: "border-slate-200 bg-slate-50 opacity-70",
+  pending: "border-border bg-surface",
+  in_progress: "border-info-border bg-info-subtle",
+  done: "border-success-border bg-success-subtle",
+  overdue: "border-danger-border border-l-4 border-l-danger-solid bg-surface",
+  skipped: "border-border bg-background",
 };
 
 /** 未完了（本日やるべきなのに終わっていない）状態か */

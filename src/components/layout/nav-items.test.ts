@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   NAV_ITEMS,
   bottomTabsForRole,
+  contentWidthFor,
   groupedNavItemsForRole,
   navItemsForRole,
 } from "./nav-items";
@@ -60,6 +61,25 @@ describe("nav-items", () => {
     expect(grouped.map((g) => g.group)).toEqual(["primary", "operations", "management", "reports"]);
     const total = grouped.reduce((sum, g) => sum + g.items.length, 0);
     expect(total).toBe(15);
+  });
+
+  it("本文幅: 一般スタッフはどの画面でも現場幅", () => {
+    expect(contentWidthFor("/today", "staff", "staff")).toBe("field");
+    expect(contentWidthFor("/history", "staff", "staff")).toBe("field");
+    expect(contentWidthFor("/admin/master", "staff", "staff")).toBe("field");
+  });
+
+  it("本文幅: 管理者・清掃リーダーは現場画面のみ現場幅、管理画面は管理幅", () => {
+    expect(contentWidthFor("/today", "admin")).toBe("field");
+    expect(contentWidthFor("/today/abc", "admin")).toBe("field");
+    expect(contentWidthFor("/profile", "admin")).toBe("field");
+    expect(contentWidthFor("/admin", "admin")).toBe("admin");
+    expect(contentWidthFor("/admin/analysis/time", "admin")).toBe("admin");
+    expect(contentWidthFor("/reports", "admin")).toBe("admin");
+    expect(contentWidthFor("/admin/master", "staff", "cleaning_leader")).toBe("admin");
+    expect(contentWidthFor("/today", "staff", "cleaning_leader")).toBe("field");
+    // 前方一致の誤判定（/todayX のような別パス）をしない
+    expect(contentWidthFor("/todayx", "admin")).toBe("admin");
   });
 
   it("一般スタッフのグループ化は primary のみ", () => {

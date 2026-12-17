@@ -11,6 +11,7 @@ import {
 } from "@/config/constants";
 import { createClient } from "@/lib/supabase/client";
 import { resizeImage } from "@/lib/media/resizeImage";
+import { saveFlash } from "@/lib/ui/flash";
 import {
   attachPhotoAction,
   completeTaskAction,
@@ -195,6 +196,8 @@ export function CompleteForm({
           // 同じ原因。完了自体は成功するため気付きにくい）。クライアントルーター
           // 遷移に依存せず、ブラウザのフルナビゲーションで確実に遷移する
           // （完了処理は既に完了済みのため、再読み込みで最新データが表示される）。
+          // v2: 遷移先の「今日の清掃」で成功トーストを出す（表示専用。遷移方式は変更しない）
+          saveFlash({ kind: "complete", name: masterName });
           window.location.assign("/today");
         }
       } catch {

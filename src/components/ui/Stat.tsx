@@ -23,11 +23,11 @@ export function Stat({
   return (
     <div
       className={cn(
-        "rounded-xl border bg-white p-3 shadow-sm",
-        emphasis ? "border-slate-300" : "border-slate-200",
+        "rounded-xl border bg-surface p-3 shadow-sm",
+        emphasis ? "border-slate-300" : "border-border",
       )}
     >
-      <div className="text-xs font-semibold text-slate-500">{label}</div>
+      <div className="text-xs font-semibold text-muted">{label}</div>
       <div
         className={cn(
           "tabular mt-1 font-bold leading-tight",

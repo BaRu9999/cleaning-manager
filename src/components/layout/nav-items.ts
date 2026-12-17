@@ -183,6 +183,27 @@ export function isNavActive(pathname: string, href: string): boolean {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * 本文の最大幅の種類（v2: max-w-6xl 一律の見直し）。
+ * - field: 現場向け（片手・縦持ちで読みやすい幅）。一般スタッフは常にこれ。
+ * - admin: 管理一覧・分析向け（高密度表示のため広く取る）。
+ * 管理者・清掃リーダーでも、現場画面（今日の清掃・履歴・プロフィール）は field にする。
+ */
+export type ContentWidth = "field" | "admin";
+
+const FIELD_PATHS = ["/today", "/history", "/profile"];
+
+export function contentWidthFor(
+  pathname: string,
+  role: Role,
+  jobTitle: JobTitle = "staff",
+): ContentWidth {
+  const isFieldOnly = role !== "admin" && jobTitle !== "cleaning_leader";
+  if (isFieldOnly) return "field";
+  const isFieldPage = FIELD_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return isFieldPage ? "field" : "admin";
+}
+
 export function bottomTabsForRole(role: Role, jobTitle: JobTitle = "staff"): NavItem[] {
   return navItemsForRole(role, jobTitle)
     .filter((i) => typeof i.tab === "number")

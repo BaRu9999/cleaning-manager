@@ -4,6 +4,7 @@ import {
   isAttentionTask,
   isFinishedTask,
   sortTodayTasks,
+  splitPriorityQueue,
   type TodayViewTask,
 } from "./today-view";
 
@@ -106,5 +107,27 @@ describe("想定外データへの防御（2026-12-16 完了時クライアン�
   it("未知のフィルタ値は全件表示にフォールバックする", () => {
     const tasks = [task({}), task({ status: "done" })];
     expect(filterTodayTasks(tasks, "bogus" as never, "me")).toHaveLength(2);
+  });
+});
+
+describe("splitPriorityQueue", () => {
+  it("要対応（期限超過・優先度高の未完了）だけを先頭キューに集め、残りと重複しない", () => {
+    const a = task({ status: "overdue", fixedTime: "15:00" });
+    const b = task({ priority: "high", fixedTime: "09:00" });
+    const c = task({});
+    const d = task({ priority: "high", status: "done" });
+    const e = task({ priority: "high", status: "in_progress" });
+    const { queue, rest } = splitPriorityQueue([c, b, d, a, e]);
+    // 期限超過 → 実施中 → 未実施 の順（sortTodayTasks と同じ規則）
+    expect(queue).toEqual([a, e, b]);
+    expect(rest).toEqual([c, d]);
+    expect(queue.length + rest.length).toBe(5);
+  });
+
+  it("要対応が無ければキューは空で、入力順を保ったまま残りに入る", () => {
+    const tasks = [task({}), task({ status: "done" })];
+    const { queue, rest } = splitPriorityQueue(tasks);
+    expect(queue).toEqual([]);
+    expect(rest).toEqual(tasks);
   });
 });

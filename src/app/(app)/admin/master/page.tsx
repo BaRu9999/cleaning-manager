@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { MasterRowActions } from "@/components/master/MasterRowActions";
+import { MasterDetailPanel } from "@/components/master/MasterDetailPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +52,24 @@ export default async function MasterListPage() {
       render: (m) => (
         <div className="flex flex-wrap items-center gap-1.5">
           {isAdmin ? (
-            <Link href={`/admin/master/${m.id}`} className="font-bold text-slate-900 hover:underline">
+            <Link href={`/admin/master/${m.id}`} className="font-bold text-primary-fg hover:underline">
               {m.name}
             </Link>
           ) : (
             <span className="font-bold text-slate-900">{m.name}</span>
           )}
           {m.priority === "high" ? <Badge tone="high">優先</Badge> : null}
+          <div className="basis-full">
+            <MasterDetailPanel
+              master={m}
+              frequencyText={frequencyOf(m)}
+              slotTexts={m.schedules.map(
+                (s) =>
+                  slotLabel(s.timeSlot, store.timeSlots) +
+                  (s.dueTime ? ` 〜${s.dueTime.slice(0, 5)}` : ""),
+              )}
+            />
+          </div>
         </div>
       ),
     },
@@ -135,7 +147,7 @@ export default async function MasterListPage() {
         emptyMessage="清掃項目がまだありません。「新規登録」から最初の清掃項目を追加してください。"
       />
 
-      <p className="mt-4 text-xs text-slate-400">
+      <p className="mt-4 text-xs text-muted">
         頻度の種類: {Object.values(FREQUENCY_LABELS).join(" / ")}
       </p>
     </div>

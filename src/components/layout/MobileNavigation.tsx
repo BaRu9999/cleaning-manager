@@ -25,7 +25,10 @@ export function MobileMenuOverlay({
 }) {
   if (!open) return null;
   return (
-    <nav className="grid grid-cols-2 gap-1 border-t border-slate-100 px-3 py-2 md:hidden">
+    <nav
+      aria-label="全メニュー"
+      className="grid max-h-[70dvh] grid-cols-2 gap-1 overflow-y-auto border-t border-border px-3 py-2 md:hidden"
+    >
       {items.map((item) => {
         const Icon = item.icon;
         const active = isActive(item.href);
@@ -34,9 +37,12 @@ export function MobileMenuOverlay({
             key={item.href}
             href={item.href}
             onClick={onClose}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "tap flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold",
-              active ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-700",
+              active
+                ? "bg-primary-subtle text-primary-fg ring-1 ring-primary-border"
+                : "bg-background text-slate-700",
             )}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -48,7 +54,11 @@ export function MobileMenuOverlay({
   );
 }
 
-/** モバイル用の固定下部タブ（最大5件）。backdrop-blur の影響を避けるためヘッダー外に置くこと。 */
+/**
+ * モバイル用の固定下部タブ（最大5件）。backdrop-blur の影響を避けるためヘッダー外に置くこと。
+ * v2: タップ領域 56px（--bottom-nav-h）、文字 12px 以上、iOS のホームインジケーター分の
+ * セーフエリアを下余白に確保。現在地は色だけでなく上端バー + aria-current で示す。
+ */
 export function MobileBottomTabs({
   tabs,
   isActive,
@@ -59,7 +69,8 @@ export function MobileBottomTabs({
   if (tabs.length === 0) return null;
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      aria-label="下部メニュー"
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((item) => {
@@ -69,11 +80,15 @@ export function MobileBottomTabs({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
             className={cn(
-              "tap flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold",
-              active ? "text-slate-900" : "text-slate-400",
+              "relative flex h-[var(--bottom-nav-h)] flex-col items-center justify-center gap-0.5 text-xs font-bold",
+              active ? "text-primary-fg" : "text-slate-600",
             )}
           >
+            {active ? (
+              <span className="absolute inset-x-3 top-0 h-1 rounded-b bg-primary-solid" aria-hidden />
+            ) : null}
             <Icon className="h-5 w-5" aria-hidden />
             {item.short}
           </Link>

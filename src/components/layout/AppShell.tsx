@@ -1,14 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { APP_NAME, ROLE_LABELS, type JobTitle, type Role } from "@/config/constants";
 import { cn } from "@/lib/cn";
-import { bottomTabsForRole, groupedNavItemsForRole, isNavActive, navItemsForRole } from "./nav-items";
+import {
+  bottomTabsForRole,
+  contentWidthFor,
+  groupedNavItemsForRole,
+  isNavActive,
+  navItemsForRole,
+} from "./nav-items";
 import { Sidebar } from "./Sidebar";
 import { MobileBottomTabs, MobileMenuOverlay } from "./MobileNavigation";
+
+/** サイドバー折りたたみ状態の保存キー（端末ごとの表示設定。業務データではない） */
+const SIDEBAR_STORAGE_KEY = "sidebar-collapsed";
+
+/** 役割別の本文最大幅（v2: max-w-6xl 一律から変更）。クラス名は静的に持つ */
+const WIDTH_CLASS = {
+  field: "max-w-field",
+  admin: "max-w-admin",
+} as const;
 
 export function AppShell({
   role,
@@ -25,46 +40,83 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const items = navItemsForRole(role, jobTitle);
   const groups = groupedNavItemsForRole(role, jobTitle);
   const tabs = bottomTabsForRole(role, jobTitle);
   const isActive = (href: string) => isNavActive(pathname, href);
+  const width = contentWidthFor(pathname, role, jobTitle);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1");
+    } catch {
+      // localStorage が使えない環境では展開表示のまま
+    }
+  }, []);
+
+  function toggleSidebar() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // 保存できなくても切替自体は成立させる
+      }
+      return next;
+    });
+  }
 
   return (
-    <div className="min-h-dvh bg-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2">
+    <div className="min-h-dvh bg-background">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:shadow"
+      >
+        本文へスキップ
+      </a>
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+        <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 md:h-14 md:px-4">
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="tap rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
-              aria-label="メニュー"
+              className="tap flex min-w-12 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden"
+              aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
+              aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              <Menu className="h-[22px] w-[22px]" aria-hidden />
+              {menuOpen ? (
+                <X className="h-[22px] w-[22px]" aria-hidden />
+              ) : (
+                <Menu className="h-[22px] w-[22px]" aria-hidden />
+              )}
             </button>
             <div className="leading-tight">
-              <div className="text-sm font-bold text-slate-800">{storeName}</div>
-              <div className="hidden text-[11px] text-slate-400 sm:block">{APP_NAME}</div>
+              <div className="text-sm font-bold text-foreground">{storeName}</div>
+              <div className="hidden text-xs text-muted sm:block">{APP_NAME}</div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Link
               href="/profile"
-              className={cn(
-                "rounded-md border px-2 py-0.5 text-[11px] font-bold",
-                role === "admin"
-                  ? "border-slate-300 bg-slate-900 text-white"
-                  : "border-slate-200 bg-slate-100 text-slate-600",
-              )}
+              className="flex min-h-10 items-center rounded-lg px-2 hover:bg-slate-100"
               title="プロフィール"
             >
-              {ROLE_LABELS[role]}
+              <span
+                className={cn(
+                  "rounded-md border px-2 py-0.5 text-xs font-bold",
+                  role === "admin"
+                    ? "border-slate-700 bg-slate-800 text-white"
+                    : "border-border bg-slate-100 text-slate-700",
+                )}
+              >
+                {ROLE_LABELS[role]}
+              </span>
             </Link>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="tap rounded-lg px-2 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
+                className="tap rounded-lg px-2 text-xs font-bold text-slate-600 hover:bg-slate-100"
                 title={displayName}
               >
                 ログアウト
@@ -81,9 +133,14 @@ export function AppShell({
         />
       </header>
 
-      <div className="mx-auto flex max-w-6xl">
-        <Sidebar groups={groups} isActive={isActive} />
-        <main className="min-w-0 flex-1 px-3 py-4 pb-24 md:px-6 md:py-6 md:pb-6">{children}</main>
+      <div className="flex">
+        <Sidebar groups={groups} isActive={isActive} collapsed={collapsed} onToggle={toggleSidebar} />
+        <main
+          id="main"
+          className={cn("min-w-0 flex-1 px-3 py-4 md:px-6 md:py-6", tabs.length > 0 && "pb-bottom-nav")}
+        >
+          <div className={cn("mx-auto w-full", WIDTH_CLASS[width])}>{children}</div>
+        </main>
       </div>
 
       <MobileBottomTabs tabs={tabs} isActive={isActive} />

@@ -2,15 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { TONE_TEXT_CLASS, type Tone } from "@/lib/ui/tone";
-
-const ATTENTION_ACCENT: Record<Tone, string> = {
-  neutral: "border-l-slate-400",
-  info: "border-l-sky-500",
-  success: "border-l-emerald-500",
-  warning: "border-l-amber-500",
-  danger: "border-l-red-500",
-};
+import { TONE_ACCENT_CLASS, TONE_TEXT_CLASS, type Tone } from "@/lib/ui/tone";
 
 /**
  * Stat の上位互換。priority="attention" で左に色付きの帯を付け、
@@ -26,6 +18,7 @@ export function KPICard({
   priority = "normal",
   icon: Icon,
   href,
+  compare,
 }: {
   label: string;
   value: ReactNode;
@@ -36,17 +29,20 @@ export function KPICard({
   icon?: LucideIcon;
   /** 指定するとカード全体が対象画面へのリンクになる（案1: 指標から直接移動） */
   href?: string;
+  /** 2時点比較の表示（例: <DeltaText/>）。色だけに頼らず矢印・符号付きテキストで示すこと */
+  compare?: ReactNode;
 }) {
   const attention = priority === "attention";
   const card = (
     <div
       className={cn(
-        "rounded-xl border bg-white p-3 shadow-sm",
-        attention ? cn("border-l-4 border-slate-200", ATTENTION_ACCENT[tone]) : "border-slate-200",
+        "h-full rounded-xl border bg-surface p-3 shadow-sm transition-colors",
+        attention ? cn("border-l-4 border-border", TONE_ACCENT_CLASS[tone]) : "border-border",
+        href && "group-hover:border-slate-300",
       )}
     >
       <div className="flex items-center justify-between gap-1">
-        <div className="text-xs font-semibold text-slate-500">{label}</div>
+        <div className="text-xs font-semibold text-muted">{label}</div>
         {Icon ? <Icon className={cn("h-4 w-4 shrink-0", TONE_TEXT_CLASS[tone])} aria-hidden /> : null}
       </div>
       <div
@@ -57,17 +53,17 @@ export function KPICard({
         )}
       >
         {value}
-        {unit ? (
-          <span className="ml-0.5 text-sm font-semibold text-slate-400">{unit}</span>
-        ) : null}
+        {unit ? <span className="ml-0.5 text-sm font-semibold text-muted">{unit}</span> : null}
       </div>
-      {sub ? <div className="tabular mt-1 text-xs text-slate-500">{sub}</div> : null}
-      {href ? <div className="mt-1 text-xs font-bold text-slate-500">確認する →</div> : null}
+      {sub ? <div className="tabular mt-1 text-xs text-muted">{sub}</div> : null}
+      {compare ? <div className="tabular mt-1 text-xs">{compare}</div> : null}
+      {href ? <div className="mt-1 text-xs font-bold text-primary-fg">確認する →</div> : null}
     </div>
   );
   if (!href) return card;
   return (
-    <Link href={href} className="block rounded-xl" aria-label={`${label}を確認する`}>
+    // aria-label で上書きすると数値が読み上げられないため、カード内テキストをそのまま名前にする
+    <Link href={href} className="group block h-full rounded-xl">
       {card}
     </Link>
   );
