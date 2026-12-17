@@ -37,13 +37,13 @@ export function Stat({
       >
         {value}
         {unit ? (
-          <span className="ml-0.5 text-sm font-semibold text-slate-400">
+          <span className="ml-0.5 text-sm font-semibold text-muted">
             {unit}
           </span>
         ) : null}
       </div>
       {sub ? (
-        <div className="tabular mt-1 text-xs text-slate-500">{sub}</div>
+        <div className="tabular mt-1 text-xs text-muted">{sub}</div>
       ) : null}
     </div>
   );

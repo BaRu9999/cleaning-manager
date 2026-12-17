@@ -106,21 +106,21 @@ export function AreaManager({
                         saveCategoryAction(c.id, fd({ name: e.target.value, active: c.active })),
                       );
                   }}
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base font-bold"
+                  className="flex-1 rounded-lg border border-border px-3 py-2 text-base font-bold"
                 />
                 <button
                   onClick={() => {
                     if (confirm(`カテゴリー「${c.name}」を削除しますか？`))
                       run(() => deleteCategoryAction(c.id));
                   }}
-                  className="tap flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600"
+                  className="tap flex items-center gap-1 rounded-md border border-danger-border px-2.5 py-1 text-xs font-bold text-danger-fg"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   削除
                 </button>
               </div>
 
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-border">
                 {list.map((a) => (
                   <li key={a.id} className="flex items-center gap-2 py-1.5">
                     <input
@@ -134,8 +134,8 @@ export function AreaManager({
                             ),
                           );
                       }}
-                      className={`flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm ${
-                        a.active ? "" : "text-slate-400 line-through"
+                      className={`flex-1 rounded-lg border border-border px-3 py-1.5 text-sm ${
+                        a.active ? "" : "text-muted line-through"
                       }`}
                     />
                     <button
@@ -147,7 +147,7 @@ export function AreaManager({
                           ),
                         )
                       }
-                      className="tap rounded-md border border-slate-300 px-2 py-1 text-xs font-bold text-slate-600"
+                      className="tap rounded-md border border-border px-2 py-1 text-xs font-bold text-muted"
                     >
                       {a.active ? "無効" : "有効"}
                     </button>
@@ -156,7 +156,7 @@ export function AreaManager({
                         if (confirm(`「${a.name}」を削除しますか？`))
                           run(() => deleteAreaAction(a.id));
                       }}
-                      className="tap flex items-center gap-1 rounded-md border border-red-300 px-2 py-1 text-xs font-bold text-red-600"
+                      className="tap flex items-center gap-1 rounded-md border border-danger-border px-2 py-1 text-xs font-bold text-danger-fg"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       削除

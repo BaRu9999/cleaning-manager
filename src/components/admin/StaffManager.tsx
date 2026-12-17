@@ -83,21 +83,21 @@ export function StaffManager({
       {waiting.length > 0 ? (
         <Card>
           <CardBody>
-            <p className="mb-2 text-sm font-bold text-amber-700">承認待ち（{waiting.length}）</p>
+            <p className="mb-2 text-sm font-bold text-warning-fg">承認待ち（{waiting.length}）</p>
             <ul className="space-y-2">
               {waiting.map((s) => (
                 <li
                   key={s.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-warning-border bg-warning-subtle p-2.5"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-slate-800">{s.displayName}</div>
-                    <div className="truncate text-xs text-slate-500">{s.email}</div>
+                    <div className="truncate text-sm font-bold text-foreground">{s.displayName}</div>
+                    <div className="truncate text-xs text-muted">{s.email}</div>
                   </div>
                   <button
                     disabled={pending}
                     onClick={() => run(() => setStaffActiveAction(s.id, true))}
-                    className="tap shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    className="tap shrink-0 rounded-lg bg-success-solid px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
                   >
                     承認
                   </button>
@@ -110,8 +110,8 @@ export function StaffManager({
 
       <Card>
         <CardBody className="space-y-2">
-          <p className="text-sm font-bold text-slate-600">在籍スタッフ（{activeStaff.length}）</p>
-          <ul className="divide-y divide-slate-100">
+          <p className="text-sm font-bold text-muted">在籍スタッフ（{activeStaff.length}）</p>
+          <ul className="divide-y divide-border">
             {activeStaff.map((s) => {
               const isSelf = s.id === meId;
               const open = expanded === s.id;
@@ -120,22 +120,22 @@ export function StaffManager({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-bold text-slate-800">{s.displayName}</span>
-                        {isSelf ? <span className="text-xs text-slate-400">（自分）</span> : null}
+                        <span className="text-sm font-bold text-foreground">{s.displayName}</span>
+                        {isSelf ? <span className="text-xs text-muted">（自分）</span> : null}
                         {!s.hasLogin ? (
-                          <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                          <span className="rounded bg-border px-1.5 py-0.5 text-xs font-bold text-muted">
                             シフト連携のみ
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
+                      <div className="mt-0.5 text-xs text-muted">
                         本日の担当 {s.todayAssigned}件 ・ 完了 {s.todayDone}/{s.todayAssigned}
                       </div>
                     </div>
                     <button
                       disabled={pending || isSelf}
                       onClick={() => setConfirmingDisable(s)}
-                      className="tap flex shrink-0 items-center gap-1 rounded-md border border-red-300 px-2.5 py-1 text-xs font-bold text-red-600 disabled:opacity-40"
+                      className="tap flex shrink-0 items-center gap-1 rounded-md border border-danger-border px-2.5 py-1 text-xs font-bold text-danger-fg disabled:opacity-40"
                     >
                       <UserX className="h-3.5 w-3.5" aria-hidden />
                       無効化
@@ -183,23 +183,23 @@ export function StaffManager({
                     <button
                       type="button"
                       onClick={() => setExpanded(open ? null : s.id)}
-                      className="tap shrink-0 rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold text-slate-600"
+                      className="tap shrink-0 rounded-md border border-border px-2 py-1.5 text-xs font-bold text-muted"
                     >
                       詳細{open ? " ▲" : " ▼"}
                     </button>
                   </div>
 
                   {open ? (
-                    <div className="mt-2 space-y-3 rounded-lg bg-slate-50 p-2.5">
+                    <div className="mt-2 space-y-3 rounded-lg bg-background p-2.5">
                       {!s.hasLogin ? (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted">
                           シフトCSV連携で自動登録されたスタッフです。アプリへのログインの対象には
                           なりません（出勤登録・清掃の自動割当のみに使われます）。
                         </p>
                       ) : null}
 
                       <div>
-                        <p className="mb-1 text-xs text-slate-500">
+                        <p className="mb-1 text-xs text-muted">
                           閲覧カテゴリー（未選択＝役職の既定範囲。一般スタッフは常に自分の担当のみ）
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -219,8 +219,8 @@ export function StaffManager({
                                 className={cn(
                                   "rounded-full border px-2.5 py-1 text-xs font-bold",
                                   on
-                                    ? "border-slate-900 bg-slate-900 text-white"
-                                    : "border-slate-300 bg-white text-slate-600",
+                                    ? "border-primary-solid bg-primary-solid text-white"
+                                    : "border-border bg-surface text-muted",
                                 )}
                               >
                                 {c.name}
@@ -243,7 +243,7 @@ export function StaffManager({
                             type="button"
                             disabled={pending}
                             onClick={() => run(() => setStaffVisibleCategoriesAction(s.id, []))}
-                            className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-500"
+                            className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-bold text-muted"
                           >
                             既定に戻す
                           </button>

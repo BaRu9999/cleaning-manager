@@ -12,18 +12,19 @@ export interface TabItem {
  */
 export function Tabs({ items, active }: { items: TabItem[]; active: string }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+    <div className="flex gap-1 overflow-x-auto border-b border-border">
       {items.map((item) => {
         const isActive = item.href === active;
         return (
           <Link
             key={item.href}
             href={item.href}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-bold",
+              "tap -mb-px inline-flex shrink-0 items-center border-b-2 px-3 text-sm font-bold",
               isActive
-                ? "border-slate-900 text-slate-900"
-                : "border-transparent text-slate-500 hover:text-slate-700",
+                ? "border-primary-solid text-foreground"
+                : "border-transparent text-muted hover:text-foreground",
             )}
           >
             {item.label}

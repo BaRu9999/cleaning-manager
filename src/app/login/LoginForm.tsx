@@ -71,9 +71,9 @@ export function LoginForm() {
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm"
     >
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 text-xs font-bold">
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-border/50 p-1 text-xs font-bold">
         {(
           [
             ["password", "パスワード"],
@@ -89,7 +89,7 @@ export function LoginForm() {
               setError(null);
               setInfo(null);
             }}
-            className={`rounded-md py-2 ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            className={`rounded-md py-2 ${mode === m ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}
           >
             {label}
           </button>
@@ -142,7 +142,7 @@ export function LoginForm() {
               : "ログイン"}
       </Button>
 
-      <p className="text-center text-xs text-slate-400">
+      <p className="text-center text-xs text-muted">
         新規登録後は管理者の承認が必要です。最初の1人は自動的に管理者になります。
       </p>
     </form>

@@ -1,11 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ItemTiming } from "@/lib/cleaning/time-analysis";
+import {
+  MIN_SAMPLE_FOR_RECOMMENDATION,
+  SIGNIFICANT_DIFF_PCT,
+  type ItemTiming,
+} from "@/lib/cleaning/time-analysis";
 import { applyRecommendedEstimateAction } from "@/lib/data/time-analysis-actions";
 import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { DefinitionNote } from "@/components/ui/DefinitionNote";
 
 export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
   const [pending, startTransition] = useTransition();
@@ -56,7 +62,8 @@ export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
       className: "text-right tabular font-bold",
       render: (it) =>
         it.diffMinutes != null ? (
-          <span className={it.diffMinutes > 0 ? "text-red-600" : "text-slate-600"}>
+          <span className={it.diffMinutes > 0 ? "text-warning-fg" : "text-foreground"}>
+            {it.diffMinutes > 0 ? <span aria-hidden>△ </span> : null}
             {it.diffMinutes > 0 ? "+" : ""}
             {it.diffMinutes}分
           </span>
@@ -68,19 +75,27 @@ export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
       key: "recommend",
       header: "推奨",
       render: (it) =>
-        !it.sufficientSample
-          ? "実績不足"
-          : it.recommendedRange
-            ? `${it.recommendedRange.min}〜${it.recommendedRange.max}分`
-            : "現状で妥当",
+        !it.sufficientSample ? (
+          <Badge tone="neutral">実績不足</Badge>
+        ) : it.recommendedRange ? (
+          <Badge tone="high">
+            <span aria-hidden>△</span>
+            {`${it.recommendedRange.min}〜${it.recommendedRange.max}分`}
+          </Badge>
+        ) : (
+          <Badge tone="done">
+            <span aria-hidden>✓</span>
+            現状で妥当
+          </Badge>
+        ),
     },
     {
       key: "actions",
-      header: "",
+      header: "操作",
       className: "text-right",
       render: (it) =>
         it.recommendedRange && it.masterId ? (
-          <Button variant="secondary" size="sm" disabled={pending} onClick={() => apply(it)}>
+          <Button variant="secondary" disabled={pending} onClick={() => apply(it)}>
             推奨時間を適用
           </Button>
         ) : null,
@@ -95,10 +110,12 @@ export function TimeAnalysisTable({ items }: { items: ItemTiming[] }) {
         rows={items}
         rowKey={(it) => it.masterId ?? it.masterName}
         emptyMessage="この期間の完了実績がありません。"
+        cardBreakpoint="lg"
       />
-      <p className="text-xs text-slate-400">
-        「実績不足」は完了実績が3件未満の項目です。設定時間と実績中央値の差が20%以上のときのみ推奨を表示します。
-      </p>
+      <DefinitionNote>
+        「実績不足」は完了実績が{MIN_SAMPLE_FOR_RECOMMENDATION}件未満の項目です。設定時間と実績中央値の差が{SIGNIFICANT_DIFF_PCT}%以上のときのみ推奨を表示します。
+        差は「実績中央値 − 現在設定」です。件数の多い順に並べています。
+      </DefinitionNote>
     </div>
   );
 }

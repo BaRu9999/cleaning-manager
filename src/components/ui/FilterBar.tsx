@@ -22,7 +22,7 @@ export function FilterBar({
   clearLabel?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="rounded-xl border border-border bg-surface p-3 shadow-sm">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
       <div className="mt-3 flex gap-2">
         <Button variant="secondary" onClick={onClear}>

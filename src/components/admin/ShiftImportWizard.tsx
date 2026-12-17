@@ -117,7 +117,7 @@ export function ShiftImportWizard() {
             <Button variant="secondary" onClick={() => fileRef.current?.click()}>
               ファイルを選択
             </Button>
-            {filename ? <span className="text-xs text-slate-500">{filename}</span> : null}
+            {filename ? <span className="text-xs text-muted">{filename}</span> : null}
           </div>
           <Textarea
             value={csvText}
@@ -144,15 +144,15 @@ export function ShiftImportWizard() {
           />
           <CardBody className="space-y-3">
             {preview.unmatchedNames.length > 0 ? (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
-                <p className="mb-2 text-sm font-bold text-amber-800">
+              <div className="rounded-lg border border-warning-border bg-warning-subtle p-3">
+                <p className="mb-2 text-sm font-bold text-warning-fg">
                   未登録の氏名（{preview.unmatchedNames.length}名）— 既定では新規スタッフとして
                   自動登録されます。既存スタッフの表記ゆれの場合のみ選び直してください。
                 </p>
                 <div className="space-y-2">
                   {preview.unmatchedNames.map((name) => (
                     <div key={name} className="flex items-center gap-2">
-                      <span className="w-28 shrink-0 text-sm font-bold text-slate-700">{name}</span>
+                      <span className="w-28 shrink-0 text-sm font-bold text-foreground">{name}</span>
                       <Select
                         value={aliasMap[name] ?? NEW_STAFF_SENTINEL}
                         onChange={(e) =>
@@ -172,7 +172,7 @@ export function ShiftImportWizard() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-amber-700">
+                <p className="mt-2 text-xs text-warning-fg">
                   一度選ぶと次回以降は自動で解決されます（氏名マッピングとして保存）。
                 </p>
               </div>
@@ -183,7 +183,7 @@ export function ShiftImportWizard() {
             <div className="scroll-x">
               <table className="w-full min-w-[520px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <tr className="border-b border-border text-left text-xs text-muted">
                     <th className="py-1.5 pr-2">日付</th>
                     <th className="px-2 py-1.5">氏名</th>
                     <th className="px-2 py-1.5">担当</th>
@@ -197,14 +197,14 @@ export function ShiftImportWizard() {
                       const chosen = e.matchedUserId ?? aliasMap[e.name] ?? "";
                       const status =
                         chosen === ""
-                          ? { label: "スキップ", cls: "text-slate-400" }
+                          ? { label: "スキップ", cls: "text-muted" }
                           : chosen === NEW_STAFF_SENTINEL
                             ? { label: "新規登録", cls: "text-sky-600" }
-                            : { label: "連携OK", cls: "text-emerald-600" };
+                            : { label: "連携OK", cls: "text-success-fg" };
                       return (
-                        <tr key={`${d.date}-${e.name}`} className="border-b border-slate-100">
-                          <td className="py-1.5 pr-2 tabular text-xs text-slate-500">{d.date}</td>
-                          <td className="px-2 py-1.5 font-bold text-slate-800">{e.name}</td>
+                        <tr key={`${d.date}-${e.name}`} className="border-b border-border">
+                          <td className="py-1.5 pr-2 tabular text-xs text-muted">{d.date}</td>
+                          <td className="px-2 py-1.5 font-bold text-foreground">{e.name}</td>
                           <td className="px-2 py-1.5 text-xs">{e.positions.join("・") || "—"}</td>
                           <td className="px-2 py-1.5 tabular text-xs">
                             {e.startTime ?? "—"}〜{e.endTime ?? "—"}
@@ -220,7 +220,7 @@ export function ShiftImportWizard() {
               </table>
             </div>
 
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               取り込むと、CSVに含まれる日付の「本日の出勤スタッフ」はこの内容で置き換わります
               （手動で設定した内容も上書きされます）。
             </p>

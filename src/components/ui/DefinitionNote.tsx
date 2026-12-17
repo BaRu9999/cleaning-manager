@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * 数値の分母・対象範囲を画面上でも確認できるようにするための表示専用部品。
  */
 export function DefinitionNote({ children }: { children: ReactNode }) {
-  return <p className="text-xs leading-relaxed text-slate-500">{children}</p>;
+  return <p className="text-xs leading-relaxed text-muted">{children}</p>;
 }
 
 /** 全画面で共通の集計定義文（stats.ts の定義と一致させること） */
