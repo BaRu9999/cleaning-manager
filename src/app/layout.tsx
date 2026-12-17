@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // maximumScale は指定しない: ピンチズーム禁止は WCAG 1.4.4 に反するため（Phase 4）
   themeColor: "#0f172a",
 };
 

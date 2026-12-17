@@ -42,8 +42,8 @@ export function AdminTaskControls({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <p className="mb-2 text-xs font-bold text-slate-500">管理者操作</p>
+    <div className="rounded-xl border border-border bg-background p-3">
+      <p className="mb-2 text-xs font-bold text-muted">管理者操作</p>
       <div className="flex flex-wrap gap-2">
         {status !== "skipped" && status !== "done" ? (
           <Button size="sm" variant="secondary" onClick={() => setShowSkip((v) => !v)}>

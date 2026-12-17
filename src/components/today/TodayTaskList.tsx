@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/cn";
 import type { TimeSlotConfig, TimeSlotKey } from "@/config/constants";
 import { summarizeProgress } from "@/lib/cleaning/progress";
 import { groupBySlot, slotLabel } from "@/lib/cleaning/slots";
@@ -10,9 +11,11 @@ import {
   isAttentionTask,
   isFinishedTask,
   sortTodayTasks,
+  splitPriorityQueue,
   type TodayFilter,
 } from "@/lib/cleaning/today-view";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FlashToast } from "@/components/ui/Toast";
 import { TodaySummary } from "./TodaySummary";
 import { TaskCard, type TaskCardData } from "./TaskCard";
 import { RegenerateButton } from "./RegenerateButton";
@@ -78,10 +81,21 @@ export function TodayTaskList({
   };
   const visible = filterTodayTasks(tasks, filter, myId);
   const summary = summarizeProgress(visible);
-  const groups = groupBySlot(visible);
+  // 優先キュー: 「要対応」フィルタ中は一覧そのものが要対応なので分けない
+  const { queue, rest }: { queue: TodayTaskRow[]; rest: TodayTaskRow[] } =
+    filter === "attention" ? { queue: [], rest: visible } : splitPriorityQueue(visible);
+  const groups = groupBySlot(rest);
+  const slotTotals = new Map(
+    groupBySlot(visible).map((g) => [
+      g.key,
+      { done: g.items.filter((t) => t.status === "done").length, total: g.items.length },
+    ]),
+  );
 
   return (
     <>
+      <FlashToast />
+
       <div className="mb-3 flex gap-2" role="group" aria-label="表示フィルタ">
         {FILTERS.map((f) => (
           <button
@@ -89,18 +103,38 @@ export function TodayTaskList({
             type="button"
             onClick={() => changeFilter(f.key)}
             aria-pressed={filter === f.key}
-            className={`tap flex-1 rounded-lg border py-2 text-center text-sm font-bold ${
+            className={cn(
+              "tap flex-1 rounded-lg border px-1 text-center text-sm font-bold",
               filter === f.key
-                ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-200 bg-white text-slate-500"
-            }`}
+                ? "border-primary-solid bg-primary-solid text-white"
+                : "border-border bg-surface text-muted hover:bg-background",
+            )}
           >
-            {f.label}（{counts[f.key]}）
+            {f.label}
+            <span className="tabular">（{counts[f.key]}）</span>
           </button>
         ))}
       </div>
 
       <TodaySummary summary={summary} />
+
+      {queue.length > 0 ? (
+        <section aria-labelledby="priority-queue-heading" className="mt-4">
+          <h2
+            id="priority-queue-heading"
+            className="mb-2 flex items-center gap-1.5 text-sm font-bold text-danger-fg"
+          >
+            <AlertCircle className="h-4 w-4" aria-hidden />
+            先に対応（期限超過・優先）
+            <span className="tabular text-xs font-bold">{queue.length}件</span>
+          </h2>
+          <div className="space-y-2">
+            {queue.map((t) => (
+              <TaskCard key={t.id} task={t} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {visible.length === 0 ? (
         <div className="mt-4">
@@ -131,10 +165,12 @@ export function TodayTaskList({
             const expanded = showFinished[g.key] ?? false;
             return (
               <section key={g.key}>
-                <h2 className="mb-2 flex items-baseline gap-2 text-sm font-bold text-slate-700">
+                <h2 className="mb-2 flex items-baseline gap-2 text-sm font-bold text-muted">
                   {slotLabel(g.key, timeSlots)}
-                  <span className="text-xs font-normal text-slate-500">
-                    {g.items.filter((t) => t.status === "done").length}/{g.items.length}
+                  {/* 件数は「先に対応」へ移したタスクも含む時間帯全体の値（従来と同じ意味） */}
+                  <span className="tabular text-xs font-normal text-muted">
+                    完了 {slotTotals.get(g.key)?.done ?? 0}/{slotTotals.get(g.key)?.total ?? 0}
+                    （「先に対応」含む）
                   </span>
                 </h2>
                 <div className="space-y-2">
@@ -149,7 +185,7 @@ export function TodayTaskList({
                           setShowFinished((s) => ({ ...s, [g.key]: !expanded }))
                         }
                         aria-expanded={expanded}
-                        className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white py-2 text-sm font-bold text-slate-500"
+                        className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-border bg-surface text-sm font-bold text-muted hover:bg-background"
                       >
                         {expanded ? (
                           <ChevronDown className="h-4 w-4" aria-hidden />

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 export function EmptyState({
   title,
@@ -14,16 +15,13 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center ${
-        compact ? "py-4" : "py-10"
-      }`}
+      className={cn(
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background px-4 text-center",
+        compact ? "py-4" : "py-10",
+      )}
     >
-      <p className={`${compact ? "text-sm" : "text-base"} font-bold text-slate-700`}>
-        {title}
-      </p>
-      {description ? (
-        <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>
-      ) : null}
+      <p className={cn(compact ? "text-sm" : "text-base", "font-bold text-muted")}>{title}</p>
+      {description ? <p className="mt-1 max-w-sm text-sm text-muted">{description}</p> : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );

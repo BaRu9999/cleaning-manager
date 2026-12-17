@@ -13,40 +13,52 @@ import type { TaskStatus } from "@/config/constants";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
 
+// v2: 実際の色値は src/app/globals.css の @theme トークン（fg/solid/subtle/border の4段）に集約。
+// ここでは「用途 → トークンクラス」の対応だけを持つ。
+
 /** Badge（小さいピル）用の bg/text/border */
 export const TONE_BADGE_CLASS: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-700 border-slate-200",
-  info: "bg-sky-50 text-sky-700 border-sky-300",
-  success: "bg-emerald-50 text-emerald-700 border-emerald-300",
-  warning: "bg-amber-50 text-amber-800 border-amber-300",
-  danger: "bg-red-50 text-red-700 border-red-300",
+  neutral: "bg-slate-100 text-slate-700 border-border",
+  info: "bg-info-subtle text-info-fg border-info-border",
+  success: "bg-success-subtle text-success-fg border-success-border",
+  warning: "bg-warning-subtle text-warning-fg border-warning-border",
+  danger: "bg-danger-subtle text-danger-fg border-danger-border",
 };
 
 /** Alert（本文ブロック）用の bg/text/border */
 export const TONE_ALERT_CLASS: Record<Tone, string> = {
-  neutral: "border-slate-200 bg-slate-50 text-slate-900",
-  info: "border-sky-200 bg-sky-50 text-sky-900",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  warning: "border-amber-300 bg-amber-50 text-amber-900",
-  danger: "border-red-300 bg-red-50 text-red-900",
+  neutral: "border-border bg-background text-foreground",
+  info: "border-info-border bg-info-subtle text-foreground [&_svg]:text-info-fg",
+  success: "border-success-border bg-success-subtle text-foreground [&_svg]:text-success-fg",
+  warning: "border-warning-border bg-warning-subtle text-foreground [&_svg]:text-warning-fg",
+  danger: "border-danger-border bg-danger-subtle text-foreground [&_svg]:text-danger-fg",
 };
 
 /** Stat の大きい数字など、本文テキストの色だけを変える用途 */
 export const TONE_TEXT_CLASS: Record<Tone, string> = {
-  neutral: "text-slate-900",
-  info: "text-sky-700",
-  success: "text-emerald-700",
-  warning: "text-amber-700",
-  danger: "text-red-700",
+  neutral: "text-foreground",
+  info: "text-info-fg",
+  success: "text-success-fg",
+  warning: "text-warning-fg",
+  danger: "text-danger-fg",
 };
 
-/** ProgressBar/MiniBar の塗りつぶしバー用 */
+/** ProgressBar/MiniBar の塗りつぶしバー用（非テキスト要素。3:1 以上の solid を使う） */
 export const TONE_BAR_CLASS: Record<Tone, string> = {
-  neutral: "bg-slate-800",
-  info: "bg-sky-500",
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
+  neutral: "bg-slate-600",
+  info: "bg-info-solid",
+  success: "bg-success-solid",
+  warning: "bg-warning-solid",
+  danger: "bg-danger-solid",
+};
+
+/** 数値系カードの左アクセント帯（要対応の強調） */
+export const TONE_ACCENT_CLASS: Record<Tone, string> = {
+  neutral: "border-l-slate-400",
+  info: "border-l-info-solid",
+  success: "border-l-success-solid",
+  warning: "border-l-warning-solid",
+  danger: "border-l-danger-solid",
 };
 
 /** Alert等の見出しアイコン（トーンごとに1種類） */

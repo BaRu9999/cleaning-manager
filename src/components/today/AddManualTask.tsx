@@ -33,7 +33,7 @@ export function AddManualTask({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="tap w-full rounded-lg border border-dashed border-slate-300 py-2.5 text-sm font-bold text-slate-500"
+        className="tap w-full rounded-lg border border-dashed border-border py-2.5 text-sm font-bold text-muted"
       >
         ＋ 臨時の清掃を追加（手動）
       </button>
@@ -65,8 +65,8 @@ export function AddManualTask({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-3 shadow-sm">
-      <p className="text-sm font-bold text-slate-700">臨時の清掃を追加</p>
+    <div className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-sm">
+      <p className="text-sm font-bold text-muted">臨時の清掃を追加</p>
       <Field label="清掃項目" required>
         <Select value={masterId} onChange={(e) => setMasterId(e.target.value)}>
           <option value="">選択してください</option>

@@ -67,7 +67,8 @@ export default async function AssignmentsPage({
       <AssignmentBoard
         date={date}
         tasks={assignmentTasks}
-        staffOptions={availableToday.map((s) => ({ id: s.userId, name: s.userName }))}
+        staffOptions={availableToday.map((s) => ({ id: s.userId, name: s.userName, positions: s.positions }))}
+        presentCount={staffing.length}
       />
     </div>
   );

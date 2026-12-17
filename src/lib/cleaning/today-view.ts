@@ -68,6 +68,21 @@ export function sortTodayTasks<T extends TodayViewTask>(tasks: T[]): T[] {
   });
 }
 
+/**
+ * 優先キュー（v2）: 時間帯をまたいで「先にやるべき」要対応タスク（期限超過・優先度高の未完了）を
+ * 一覧の先頭へ集め、残りは従来どおり時間帯グループで表示する。
+ * 同じタスクを2か所に重複表示しない（queue と rest は排他）。
+ * 判定は isAttentionTask と同じ定義のみを使い、新しい集計・指標は作らない。
+ */
+export function splitPriorityQueue<T extends TodayViewTask>(
+  tasks: T[],
+): { queue: T[]; rest: T[] } {
+  const queue: T[] = [];
+  const rest: T[] = [];
+  for (const t of tasks) (isAttentionTask(t) ? queue : rest).push(t);
+  return { queue: sortTodayTasks(queue), rest };
+}
+
 /** 完了・スキップ済み（折りたたみ対象）か */
 export function isFinishedTask(t: { status: TaskStatus }): boolean {
   return t.status === "done" || t.status === "skipped";

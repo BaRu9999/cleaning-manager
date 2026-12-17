@@ -37,13 +37,13 @@ export function ScheduleEditor({
     });
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <div className="rounded-lg border border-border bg-background p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-500">スケジュール {index + 1}</span>
+        <span className="text-xs font-bold text-muted">スケジュール {index + 1}</span>
         <button
           type="button"
           onClick={onRemove}
-          className="text-xs font-bold text-red-600 hover:underline"
+          className="text-xs font-bold text-danger-fg hover:underline"
         >
           削除
         </button>
@@ -79,7 +79,7 @@ export function ScheduleEditor({
 
       {NEEDS_WEEKDAYS.includes(value.frequency) ? (
         <div className="mt-3">
-          <span className="mb-1 block text-sm font-bold text-slate-700">
+          <span className="mb-1 block text-sm font-bold text-muted">
             実施曜日{value.frequency !== "weekday" ? "（1つ選択）" : ""}
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -93,10 +93,10 @@ export function ScheduleEditor({
                     : set({ weekdays: [d] })
                 }
                 className={cn(
-                  "tap h-10 w-10 rounded-full text-sm font-bold",
+                  "tap h-12 w-12 rounded-full text-sm font-bold",
                   value.weekdays.includes(d)
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-300 bg-white text-slate-600",
+                    ? "bg-foreground text-white"
+                    : "border border-border bg-surface text-muted",
                 )}
               >
                 {label}

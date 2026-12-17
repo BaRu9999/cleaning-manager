@@ -56,7 +56,7 @@ export function SkipTaskForm({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+    <div className="space-y-2 rounded-lg border border-border bg-surface p-3">
       <Select
         value={reasonCode}
         onChange={(e) => setReasonCode(e.target.value as SkipReasonCode)}

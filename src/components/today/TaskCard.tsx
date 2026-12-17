@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
+import { saveFlash } from "@/lib/ui/flash";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
@@ -100,6 +101,8 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           setTimeout(() => window.location.reload(), 1500);
           return;
         }
+        // v2: 成功トーストはリロード後の画面で表示する（表示専用。業務処理には関与しない）
+        saveFlash({ kind: "complete", name: task.masterName });
         window.location.reload();
       } catch {
         // 保存成功後の再描画例外でも実状態へ復旧するため再読み込みする
@@ -119,35 +122,56 @@ export function TaskCard({ task }: { task: TaskCardData }) {
       optimisticStatus === "overdue" ||
       optimisticStatus === "in_progress") &&
     needsDetailToComplete;
+  // 写真任意のタスクは1タップ完了を維持しつつ、写真付きで完了したい場合の導線を控えめに出す
+  // （e2e が「写真を追加」＝写真必須の導線として参照するため、文言は分けている）
+  const showOptionalPhotoLink =
+    canQuickComplete && task.photoRequirement === "optional" && task.photoCount < 1;
+  const isDone = optimisticStatus === "done";
 
   return (
     <div className={cn("rounded-xl border p-3 shadow-sm", STATUS_CARD_CLASS[optimisticStatus])}>
-      <div className="flex items-start justify-between gap-2">
-        <Link href={`/today/${task.id}`} className="min-w-0 flex-1">
+      <div className="flex items-start justify-between gap-3">
+        <Link href={`/today/${task.id}`} className="min-w-0 flex-1 rounded-lg">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-base font-bold text-slate-900">{task.masterName}</span>
+            <span
+              className={cn(
+                "text-base font-bold",
+                optimisticStatus === "skipped" ? "text-muted" : "text-foreground",
+              )}
+            >
+              {task.masterName}
+            </span>
             {task.priority === "high" ? <Badge tone="high">優先</Badge> : null}
             {task.originTaskId ? <Badge tone="info">前日から繰越</Badge> : null}
             {task.fulfilledByTaskId ? <Badge tone="info">前倒し消化済み</Badge> : null}
           </div>
-          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-600">
-            <span>
-              場所: {task.areaLabel || task.categoryLabel || "—"}
-            </span>
+          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-muted">
+            <span>場所: {task.areaLabel || task.categoryLabel || "—"}</span>
             <span>担当: {task.assigneeName || task.position || "指定なし"}</span>
-            <span>{dueText ? `${dueText} まで` : "期限なし"}</span>
+            <span
+              className={cn(optimisticStatus === "overdue" && "font-bold text-danger-fg")}
+            >
+              {dueText ? `${dueText} まで` : "期限なし"}
+            </span>
             <span>目安: {formatWorkload(task.estimatedMinutes)}</span>
           </div>
-          <div className="mt-1 text-xs text-slate-500">
-            {PHOTO_REQUIREMENT_LABELS[task.photoRequirement]}
-            {task.photoCount > 0 ? ` ・ 写真${task.photoCount}枚` : ""}
-            {task.status === "done" && task.completedByName
-              ? ` ・ ${formatTimeJst(task.completedAt)} ${task.completedByName}`
-              : ""}
+          <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
+            <Camera className="h-3 w-3 shrink-0" aria-hidden />
+            <span
+              className={cn(needsPhotoLink && "font-bold text-warning-fg")}
+            >
+              {PHOTO_REQUIREMENT_LABELS[task.photoRequirement]}
+              {task.photoCount > 0 ? ` ・ 写真${task.photoCount}枚` : needsPhotoLink ? " ・ 未添付" : ""}
+            </span>
+            {isDone && task.status === "done" && task.completedByName ? (
+              <span className="font-bold text-success-fg">
+                ・ ✓ {formatTimeJst(task.completedAt)} {task.completedByName}
+              </span>
+            ) : null}
           </div>
         </Link>
 
-        <div className="flex w-28 shrink-0 flex-col items-end gap-1">
+        <div className="flex w-32 shrink-0 flex-col items-end gap-1.5">
           <StatusBadge status={optimisticStatus} />
 
           {canQuickComplete ? (
@@ -155,9 +179,10 @@ export function TaskCard({ task }: { task: TaskCardData }) {
               type="button"
               onClick={completeQuick}
               disabled={pending}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-sm font-bold text-white disabled:opacity-50"
+              aria-busy={pending}
+              className="tap-lg flex w-full items-center justify-center gap-1 rounded-lg bg-primary-solid text-base font-bold text-white hover:bg-primary-solid-hover disabled:bg-border disabled:text-muted"
             >
-              <Check className="h-4 w-4" aria-hidden />
+              <Check className="h-5 w-5" aria-hidden />
               完了する
             </button>
           ) : null}
@@ -165,10 +190,20 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           {needsPhotoLink ? (
             <Link
               href={`/today/${task.id}`}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg bg-emerald-600 py-2 text-center text-sm font-bold text-white"
+              className="tap-lg flex w-full items-center justify-center gap-1 rounded-lg bg-primary-solid text-center text-base font-bold text-white hover:bg-primary-solid-hover"
+            >
+              <Camera className="h-5 w-5" aria-hidden />
+              写真を追加
+            </Link>
+          ) : null}
+
+          {showOptionalPhotoLink ? (
+            <Link
+              href={`/today/${task.id}`}
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-primary-border bg-surface text-xs font-bold text-primary-fg hover:bg-primary-subtle"
             >
               <Camera className="h-4 w-4" aria-hidden />
-              写真を追加
+              写真付きで完了
             </Link>
           ) : null}
 
@@ -177,7 +212,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
               type="button"
               onClick={start}
               disabled={pending}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg text-xs font-bold text-muted hover:bg-background disabled:opacity-50"
             >
               <Play className="h-3 w-3" aria-hidden />
               開始のみ記録
@@ -187,7 +222,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
           {optimisticStatus === "done" || optimisticStatus === "skipped" ? (
             <Link
               href={`/today/${task.id}`}
-              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-slate-300 py-1.5 text-center text-xs font-bold text-slate-600"
+              className="tap flex w-full items-center justify-center gap-1 rounded-lg border border-border bg-surface text-center text-xs font-bold text-muted"
             >
               詳細
               <ChevronRight className="h-3 w-3" aria-hidden />
@@ -196,7 +231,9 @@ export function TaskCard({ task }: { task: TaskCardData }) {
         </div>
       </div>
       {error ? (
-        <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{error}</p>
+        <p role="alert" className="mt-2 text-xs font-semibold text-danger-fg">
+          {error}
+        </p>
       ) : null}
     </div>
   );

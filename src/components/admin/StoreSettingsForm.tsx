@@ -85,15 +85,15 @@ export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
           {slots.map((s) => (
             <div
               key={s.key}
-              className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-lg border border-slate-200 p-2"
+              className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-lg border border-border p-2"
             >
               <input
                 value={s.label}
                 onChange={(e) => setSlot(s.key, { label: e.target.value })}
-                className="rounded-md border border-slate-300 px-2 py-1.5 text-sm font-bold"
+                className="rounded-md border border-border px-2 py-1.5 text-sm font-bold"
               />
               {s.key === "fixed_time" ? (
-                <span className="col-span-2 text-xs text-slate-400">
+                <span className="col-span-2 text-xs text-muted">
                   各清掃で個別の時刻を指定
                 </span>
               ) : (
@@ -102,13 +102,13 @@ export function StoreSettingsForm({ initial }: { initial: StoreSettings }) {
                     type="time"
                     value={s.start ?? ""}
                     onChange={(e) => setSlot(s.key, { start: e.target.value })}
-                    className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    className="rounded-md border border-border px-2 py-1.5 text-sm"
                   />
                   <input
                     type="time"
                     value={s.end ?? ""}
                     onChange={(e) => setSlot(s.key, { end: e.target.value })}
-                    className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    className="rounded-md border border-border px-2 py-1.5 text-sm"
                   />
                 </>
               )}

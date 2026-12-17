@@ -51,7 +51,7 @@ export function ProfileForm({
           <Field label="電話番号（任意）">
             <TextInput name="phone" type="tel" defaultValue={phone ?? ""} />
           </Field>
-          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+          <div className="rounded-lg bg-background p-3 text-xs text-muted">
             <p>メール: {email ?? "—"}</p>
             <p>権限: {role === "admin" ? "管理者" : "スタッフ"}（変更は管理者のみ）</p>
             <p>担当ポジション: {position ?? "未設定"}（変更は管理者のみ）</p>

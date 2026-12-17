@@ -33,11 +33,11 @@ export function RegenerateButton({
             }
           })
         }
-        className="tap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+        className="tap rounded-lg border border-border bg-surface px-4 py-2 text-sm font-bold text-muted disabled:opacity-50"
       >
         {pending ? "生成中…" : label}
       </button>
-      {msg ? <span className="text-xs text-slate-500">{msg}</span> : null}
+      {msg ? <span className="text-xs text-muted">{msg}</span> : null}
     </div>
   );
 }

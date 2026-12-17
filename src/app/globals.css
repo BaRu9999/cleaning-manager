@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
 /*
- * デザイン上の約束事（トークンではなくドキュメント）。
- * 配色・間隔・角丸は Tailwind のデフォルトスケールのみを使い、独自スケールは作らない。
- * セマンティックカラー（neutral/info/success/warning/danger）の実際のクラス文字列は
- * src/lib/ui/tone.ts に一本化されているため、ここでは対応関係だけを記す:
- *   neutral = slate（基調・通常状態）
- *   info    = sky（進行中・情報）
- *   success = emerald（完了・良好）
- *   warning = amber（注意）
- *   danger  = red（期限超過・異常）
+ * デザイントークン（UI/UX v2 Phase 1）。
+ * 色は「意味 × 4段（fg / solid / subtle / border）」で定義し、コンポーネントは
+ * 生の Tailwind 色名（slate-900 / emerald-600 等）ではなくトークンを参照する。
+ *   fg     = 白・subtle 背景上の文字/アイコン色（WCAG AA 4.5:1 以上）
+ *   solid  = 塗りボタン・バー等の面（白文字を載せて AA 4.5:1 以上）
+ *   subtle = 淡い背景（バッジ・アラート・カード）
+ *   border = subtle 背景と組み合わせる枠線
+ *
+ * 運用ルール:
+ * - primary（#0F766E）は「押せる操作」専用。状態表示（完了など）には使わない。
+ * - 完了は「✓アイコン + テキスト + success 色」の3点セットで示し、primary と混同させない。
+ * - 状態は色だけで伝えない（必ずアイコンかテキストを併記）。
+ * - 最小文字サイズは 12px（text-xs）。text-[10px]/[11px] は使わない。
+ * - danger/info の solid は指定色（#DC2626 / #2563EB）。淡色背景上の文字は余裕を持たせるため
+ *   1段濃い fg を使う（#B91C1C / #1D4ED8）。
+ *
  * 角丸: rounded-xl = カード, rounded-lg = ボタン/入力, rounded-md = バッジ・小要素。
- * primary は専用のブランドカラーを持たず、落ち着いた dark-slate（bg-slate-900）を使う。
  */
 @theme {
   --font-sans:
     "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Meiryo",
     system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* ベース */
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-foreground: #0f172a;
+  --color-muted: #64748b;
+  --color-border: #e2e8f0;
+
+  /* Primary（操作のみ） */
+  --color-primary-fg: #0f766e;
+  --color-primary-solid: #0f766e;
+  --color-primary-solid-hover: #115e59;
+  --color-primary-subtle: #f0fdfa;
+  --color-primary-border: #5eead4;
+
+  /* Success（完了・良好） */
+  --color-success-fg: #047857;
+  --color-success-solid: #047857;
+  --color-success-subtle: #ecfdf5;
+  --color-success-border: #6ee7b7;
+
+  /* Warning（注意） */
+  --color-warning-fg: #b45309;
+  --color-warning-solid: #b45309;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-border: #fcd34d;
+
+  /* Danger（期限超過・異常） */
+  --color-danger-fg: #b91c1c;
+  --color-danger-solid: #dc2626;
+  --color-danger-subtle: #fef2f2;
+  --color-danger-border: #fca5a5;
+
+  /* Info（進行中・情報） */
+  --color-info-fg: #1d4ed8;
+  --color-info-solid: #2563eb;
+  --color-info-subtle: #eff6ff;
+  --color-info-border: #93c5fd;
+
+  /* レイアウト: 役割別の本文最大幅 */
+  --container-field: 48rem; /* 現場（スタッフ）: 片手で読める幅 */
+  --container-admin: 90rem; /* 管理（一覧・分析）: 高密度表示 */
 }
 
 :root {
   color-scheme: light;
+  /* 下部ナビの高さ（セーフエリアを除く）。main の下余白と共有する */
+  --bottom-nav-h: 3.5rem;
 }
 
 html,
@@ -30,12 +80,11 @@ body {
 }
 
 body {
-  background: #f1f5f9; /* slate-100 */
-  color: #0f172a; /* slate-900 */
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "palt";
-  /* iOS Safari で下部タブ分の安全領域を確保 */
   min-height: 100dvh;
 }
 
@@ -51,13 +100,48 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-/* タップ領域を確保（業務中に押しやすく） */
+/* タップ領域を確保（業務中に押しやすく。48px 以上） */
 .tap {
   min-height: 48px;
 }
 
-/* キーボード操作時のフォーカス位置を全画面で明示（案1: 共通デザイン最小限） */
+/* 現場の主要操作（完了・写真）は 56px */
+.tap-lg {
+  min-height: 56px;
+}
+
+/* モバイル下部ナビ分の余白（セーフエリア込み）。md 以上では解除する */
+.pb-bottom-nav {
+  padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 1.5rem);
+}
+@media (min-width: 768px) {
+  .pb-bottom-nav {
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* キーボード操作時のフォーカス位置を全画面で明示（primary = 操作色） */
 :focus-visible {
-  outline: 2px solid #0f172a;
+  outline: 2px solid var(--color-primary-solid);
   outline-offset: 2px;
+}
+
+/* 成功トーストの出現（動きを減らす設定では無効） */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.toast-in {
+  animation: toast-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in {
+    animation: none;
+  }
 }

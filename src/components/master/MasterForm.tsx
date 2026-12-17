@@ -289,7 +289,7 @@ export function MasterForm({
         />
         <CardBody className="space-y-3">
           {schedules.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               スケジュールがありません。「追加」で設定してください（未設定だと自動生成されません）。
             </p>
           ) : (
@@ -313,7 +313,7 @@ export function MasterForm({
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
 
-      <div className="sticky bottom-16 z-10 flex gap-2 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur md:bottom-0">
+      <div className="sticky bottom-16 z-10 flex gap-2 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur md:bottom-0">
         <Button
           variant="secondary"
           onClick={() => router.push("/admin/master")}

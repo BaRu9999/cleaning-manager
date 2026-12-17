@@ -68,8 +68,8 @@ export function NotificationSettingsForm({
             />
           </Field>
 
-          <div className="space-y-2 rounded-lg bg-slate-50 p-3">
-            <p className="text-xs font-bold text-slate-500">送信する通知</p>
+          <div className="space-y-2 rounded-lg bg-background p-3">
+            <p className="text-xs font-bold text-muted">送信する通知</p>
             <Checkbox
               name="notifyDailyPlan"
               defaultChecked={initial.notifyDailyPlan}
@@ -98,7 +98,7 @@ export function NotificationSettingsForm({
             </Button>
           </div>
 
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted">
             最終送信: 予定 {initial.lastDailyPlanOn ?? "—"} / 結果{" "}
             {initial.lastClosingSummaryOn ?? "—"}
           </p>
