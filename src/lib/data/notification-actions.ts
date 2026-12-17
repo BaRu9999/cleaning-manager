@@ -85,13 +85,13 @@ export async function sendTestSlackAction(): Promise<ActionResult> {
     const url = (data as { slack_webhook_url: string | null } | null)?.slack_webhook_url;
     if (!url) return fail("Webhook URL が未設定です。先に保存してください。");
     await postToSlackWebhook(url, {
-      text: "【テスト通知】店舗清掃マネージャーからの接続テストです。",
+      text: "【テスト通知】Clean Opsからの接続テストです。",
       blocks: [
         {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: `:white_check_mark: *接続テスト成功*\n店舗清掃マネージャー（<${getSiteUrl()}|アプリ>）`,
+            text: `:white_check_mark: *接続テスト成功*\nClean Ops（<${getSiteUrl()}|アプリ>）`,
           },
         },
       ],
