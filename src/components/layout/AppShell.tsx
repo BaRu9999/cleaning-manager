@@ -68,7 +68,7 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:shadow"
@@ -77,10 +77,10 @@ export function AppShell({
       </a>
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
         <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 md:h-14 md:px-4">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
-              className="tap flex min-w-12 items-center justify-center rounded-lg text-muted hover:bg-background md:hidden"
+              className="tap flex min-w-12 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-background md:hidden"
               aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
@@ -91,12 +91,12 @@ export function AppShell({
                 <Menu className="h-[22px] w-[22px]" aria-hidden />
               )}
             </button>
-            <div className="leading-tight">
-              <div className="text-sm font-bold text-foreground">{storeName}</div>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-sm font-bold text-foreground" title={storeName}>{storeName}</div>
               <div className="hidden text-xs text-muted sm:block">{APP_NAME}</div>
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <Link
               href="/profile"
               className="flex min-h-12 items-center rounded-lg px-2 hover:bg-background"
@@ -104,7 +104,7 @@ export function AppShell({
             >
               <span
                 className={cn(
-                  "rounded-md border px-2 py-0.5 text-xs font-bold",
+                  "whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold",
                   role === "admin"
                     ? "border-foreground bg-foreground text-white"
                     : "border-border bg-background text-muted",
@@ -116,7 +116,7 @@ export function AppShell({
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="tap rounded-lg px-2 text-xs font-bold text-muted hover:bg-background"
+                className="tap whitespace-nowrap rounded-lg px-2 text-xs font-bold text-muted hover:bg-background"
                 title={displayName}
               >
                 ログアウト
@@ -137,9 +137,9 @@ export function AppShell({
         <Sidebar groups={groups} isActive={isActive} collapsed={collapsed} onToggle={toggleSidebar} />
         <main
           id="main"
-          className={cn("min-w-0 flex-1 px-3 py-4 md:px-6 md:py-6", tabs.length > 0 && "pb-bottom-nav")}
+          className={cn("min-w-0 flex-1 overflow-x-clip px-3 py-4 md:px-6 md:py-6", tabs.length > 0 && "pb-bottom-nav")}
         >
-          <div className={cn("mx-auto w-full", WIDTH_CLASS[width])}>{children}</div>
+          <div className={cn("mx-auto w-full min-w-0", WIDTH_CLASS[width])}>{children}</div>
         </main>
       </div>
 

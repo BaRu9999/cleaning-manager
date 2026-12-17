@@ -23,10 +23,10 @@ export function PageHeader({
         </Link>
       ) : null}
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-foreground">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="break-words text-xl font-bold text-foreground">{title}</h1>
           {description ? (
-            <p className="mt-0.5 text-sm text-muted">{description}</p>
+            <p className="mt-0.5 break-words text-sm text-muted">{description}</p>
           ) : null}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}

@@ -103,7 +103,7 @@ export default async function AnalysisPage({
           </DefinitionNote>
 
           {/* 概要（グラフ）: 各行から下の詳細へ移動できる */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [&>*]:min-w-0 lg:grid-cols-2">
             <Card as="section">
               <CardHeader
                 title="場所別 完了率"

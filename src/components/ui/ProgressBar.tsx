@@ -61,10 +61,10 @@ export function MiniBar({
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-28 shrink-0 truncate text-muted" title={label}>
+      <span className="w-24 shrink-0 truncate text-muted sm:w-28" title={label}>
         {label}
       </span>
-      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-background" aria-hidden>
+      <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-background" aria-hidden>
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${pct}%` }} />
       </div>
       <span className="tabular w-14 shrink-0 text-right font-bold text-foreground">

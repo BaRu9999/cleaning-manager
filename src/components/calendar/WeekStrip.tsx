@@ -38,7 +38,7 @@ export function WeekStrip({
 
   return (
     <div>
-      <ol className="grid gap-1.5 md:grid-cols-7">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5 [&>*]:min-w-0 md:grid-cols-7">
         {days.map((date) => {
           const c = countDayStatuses(byDate.get(date) ?? []);
           const state = dayState(c);
