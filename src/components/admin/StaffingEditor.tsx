@@ -139,7 +139,7 @@ export function StaffingEditor({
                       />
                       <span className="text-sm font-bold text-slate-800">{s.displayName}</span>
                       {r.present && r.positions.length > 0 ? (
-                        <span className="text-[11px] font-bold text-slate-400">
+                        <span className="text-xs font-bold text-slate-600">
                           （{r.positions.join("・")}）
                         </span>
                       ) : null}
@@ -148,7 +148,8 @@ export function StaffingEditor({
                       <button
                         type="button"
                         onClick={() => setExpanded(open ? null : s.id)}
-                        className="text-xs font-bold text-slate-400"
+                        aria-expanded={open}
+                        className="tap px-2 text-xs font-bold text-slate-600"
                       >
                         詳細{open ? " ▲" : " ▼"}
                       </button>

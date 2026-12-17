@@ -33,7 +33,7 @@ export default async function CalendarDatePage({
     <div className="space-y-4">
       <PageHeader
         title={formatLongJp(date)}
-        back={{ href: `/admin/calendar?month=${date.slice(0, 7)}`, label: "カレンダー" }}
+        back={{ href: `/admin/calendar?view=month&date=${date}`, label: "カレンダー" }}
       />
 
       {tasks.length === 0 ? (
@@ -58,6 +58,11 @@ export default async function CalendarDatePage({
                     >
                       <div className="min-w-0">
                         <span className="font-bold text-slate-800">{t.masterName}</span>
+                        {t.originTaskId ? (
+                          <span className="ml-1 rounded-md border border-info-border bg-info-subtle px-1.5 text-xs font-bold text-info-fg">
+                            ↪ 繰越
+                          </span>
+                        ) : null}
                         <div className="text-xs text-slate-500">
                           {t.completedByName
                             ? `${formatInstantJst(t.completedAt)} ${t.completedByName}`
@@ -67,7 +72,7 @@ export default async function CalendarDatePage({
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         {t.photoCount > 0 ? (
-                          <span className="text-[11px] text-slate-400">📷{t.photoCount}</span>
+                          <span className="text-xs text-slate-600">📷{t.photoCount}</span>
                         ) : null}
                         <StatusBadge status={t.status} />
                       </div>
