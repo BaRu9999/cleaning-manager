@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { errorDiagnostic, isChunkLoadError, shouldAutoReload } from "./client-error";
+import {
+  errorDiagnostic,
+  isChunkLoadError,
+  parseAutoReloadState,
+  planAutoReload,
+} from "./client-error";
 
 describe("isChunkLoadError", () => {
   it("ChunkLoadError を検出する", () => {
@@ -33,27 +38,44 @@ describe("isChunkLoadError", () => {
   });
 });
 
-describe("shouldAutoReload", () => {
+describe("planAutoReload", () => {
   const chunkError = new Error("Loading chunk 1 failed");
+  const loadFailed = new TypeError("Load failed");
 
   it("初回は自動再読み込みする", () => {
-    expect(shouldAutoReload(chunkError, null, 1_000_000)).toBe(true);
+    const plan = planAutoReload(chunkError, null, 1_000_000);
+    expect(plan?.delayMs).toBe(800);
+    expect(plan?.nextState).toEqual({ count: 1, lastAt: 1_000_000 });
   });
 
-  it("15秒以内の再発ではループ防止のため自動再読み込みしない", () => {
-    expect(shouldAutoReload(chunkError, 1_000_000, 1_010_000)).toBe(false);
+  it("Safari の Load failed もチャンク系として再試行する", () => {
+    expect(planAutoReload(loadFailed, { count: 1, lastAt: 1_000_000 }, 1_001_000)?.delayMs).toBe(2_000);
   });
 
-  it("15秒を過ぎていれば再度自動再読み込みする（連続完了でも復旧）", () => {
-    expect(shouldAutoReload(chunkError, 1_000_000, 1_016_000)).toBe(true);
+  it("チャンク系は間隔を空けて最大3回まで再試行する", () => {
+    expect(planAutoReload(chunkError, { count: 2, lastAt: 1_000_000 }, 1_003_000)?.delayMs).toBe(5_000);
+    expect(planAutoReload(chunkError, { count: 3, lastAt: 1_000_000 }, 1_010_000)).toBeNull();
   });
 
-  it("チャンク系でないエラーも初回は自動再読み込みする（完了後再描画エラー対策）", () => {
-    expect(shouldAutoReload(new Error("boom"), null, 1_000_000)).toBe(true);
+  it("最後の再試行から60秒過ぎれば新しい事象として数え直す", () => {
+    const plan = planAutoReload(chunkError, { count: 3, lastAt: 1_000_000 }, 1_061_000);
+    expect(plan?.nextState.count).toBe(1);
   });
 
-  it("チャンク系でないエラーも15秒以内の再発では自動再読み込みしない", () => {
-    expect(shouldAutoReload(new Error("boom"), 1_000_000, 1_010_000)).toBe(false);
+  it("チャンク系でないエラーは1回だけ自動再読み込みする", () => {
+    expect(planAutoReload(new Error("boom"), null, 1_000_000)).not.toBeNull();
+    expect(
+      planAutoReload(new Error("boom"), { count: 1, lastAt: 1_000_000 }, 1_010_000),
+    ).toBeNull();
+  });
+});
+
+describe("parseAutoReloadState", () => {
+  it("JSON形式と旧形式（時刻のみ）を読む", () => {
+    expect(parseAutoReloadState('{"count":2,"lastAt":123}')).toEqual({ count: 2, lastAt: 123 });
+    expect(parseAutoReloadState("123")).toEqual({ count: 1, lastAt: 123 });
+    expect(parseAutoReloadState(null)).toBeNull();
+    expect(parseAutoReloadState("invalid")).toBeNull();
   });
 });
 

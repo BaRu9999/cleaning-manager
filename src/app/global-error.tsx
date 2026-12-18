@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { AUTO_RELOAD_KEY, errorDiagnostic, shouldAutoReload } from "@/lib/ui/client-error";
+import { useEffect, useState } from "react";
+import { attemptAutoReload, reloadWithFreshDocument } from "@/lib/ui/auto-reload";
+import { errorDiagnostic } from "@/lib/ui/client-error";
 
 /**
  * ルートレイアウト配下で捕まえられなかったクライアント例外の最終受け皿。
@@ -18,17 +19,11 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [recovering, setRecovering] = useState(false);
   useEffect(() => {
     console.error(error);
-    try {
-      const last = Number(sessionStorage.getItem(AUTO_RELOAD_KEY));
-      if (shouldAutoReload(error, Number.isNaN(last) || last === 0 ? null : last, Date.now())) {
-        sessionStorage.setItem(AUTO_RELOAD_KEY, String(Date.now()));
-        window.location.reload();
-      }
-    } catch {
-      // sessionStorage が使えない環境では手動再読み込みに委ねる
-    }
+    // チャンク系は間隔を空けて最大3回まで自動再試行する（client-error.ts参照）
+    if (attemptAutoReload(error)) setRecovering(true);
   }, [error]);
 
   return (
@@ -48,7 +43,9 @@ export default function GlobalError({
             画面を表示できませんでした
           </p>
           <p style={{ marginTop: 8, fontSize: 14, color: "#64748b" }}>
-            アプリが更新された直後の場合は、再読み込みで直ることがあります。
+            {recovering
+              ? "自動で再読み込みしています。少しお待ちください。"
+              : "アプリが更新された直後の場合は、再読み込みで直ることがあります。"}
             入力済みの内容は保存されていない場合があります。完了操作の直後であれば、
             再読み込み後にタスクの状態を確認してください。
           </p>
@@ -68,7 +65,7 @@ export default function GlobalError({
           </p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={reloadWithFreshDocument}
             style={{
               marginTop: 16,
               minHeight: 48,

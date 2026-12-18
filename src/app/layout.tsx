@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/constants";
+import { ChunkErrorRecovery } from "@/components/layout/ChunkErrorRecovery";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ja">
-      <body>{children}</body>
+      <body>
+        <ChunkErrorRecovery />
+        {children}
+      </body>
     </html>
   );
 }

@@ -47,23 +47,55 @@ export function isChunkLoadError(error: unknown): boolean {
 /** 自動再読み込みの無限ループ防止キー（sessionStorage） */
 export const AUTO_RELOAD_KEY = "client-error-auto-reloaded-at";
 
+export interface AutoReloadState {
+  /** 直近の連続再試行回数 */
+  count: number;
+  /** 最後に自動再読み込みを予約した時刻（epoch ms） */
+  lastAt: number;
+}
+
+/** 保存済み状態を読む。旧形式（時刻のみの数値文字列）も1回分として扱う。 */
+export function parseAutoReloadState(raw: string | null): AutoReloadState | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AutoReloadState>;
+    if (typeof parsed.count === "number" && typeof parsed.lastAt === "number") {
+      return { count: parsed.count, lastAt: parsed.lastAt };
+    }
+  } catch {
+    // 旧形式へフォールバック
+  }
+  const legacy = Number(raw);
+  if (!Number.isNaN(legacy) && legacy > 0) return { count: 1, lastAt: legacy };
+  return null;
+}
+
 /**
- * 自動再読み込みしてよいか。
- * 2026-12-16 本番報告では、完了操作（保存自体は成功）後の再描画で
- * チャンク系に分類できないクライアント例外が発生し、再読み込みすると
- * 正しい状態が表示された。原因特定までの復旧策として、エラー種別を
- * 問わず1回だけ自動再読み込みする。
- * 直近（15秒以内）に既に自動再読み込み済みなら、同じ原因で
- * ループしないよう手動操作に委ねる。完了操作は数十秒間隔で連続し得るため、
- * 60秒では2件目の完了直後の復旧が止まってしまう（2026-12-16 本番）。
+ * チャンク系エラーは、デプロイ直後の陳腐化や一時的な通信失敗で
+ * 1回目の再読み込み自体が失敗することがある（2026-12-18 本番報告:
+ * 完了後に Load failed [chunk] のエラー画面が残った）。
+ * 間隔を空けて最大3回まで再試行し、それでも駄目なら手動操作に委ねる。
+ * チャンク系でないエラーは従来どおり1回だけ。
+ * 最後の再試行から60秒以上経っていれば新しい事象として数え直す。
+ * 正常表示が続いた場合は呼び出し側が状態を消去するため、
+ * 数十秒間隔の連続完了でも復旧が止まらない。
  */
-export function shouldAutoReload(
-  _error: unknown,
-  lastReloadedAt: number | null,
+const CHUNK_RETRY_DELAYS_MS = [800, 2_000, 5_000];
+const RETRY_WINDOW_MS = 60_000;
+
+export function planAutoReload(
+  error: unknown,
+  state: AutoReloadState | null,
   now: number,
-): boolean {
-  if (lastReloadedAt == null || Number.isNaN(lastReloadedAt)) return true;
-  return now - lastReloadedAt > 15_000;
+): { delayMs: number; nextState: AutoReloadState } | null {
+  const fresh = !state || now - state.lastAt > RETRY_WINDOW_MS;
+  const count = fresh ? 0 : state.count;
+  const maxRetries = isChunkLoadError(error) ? CHUNK_RETRY_DELAYS_MS.length : 1;
+  if (count >= maxRetries) return null;
+  return {
+    delayMs: CHUNK_RETRY_DELAYS_MS[count] ?? 800,
+    nextState: { count: count + 1, lastAt: now },
+  };
 }
 
 /**
