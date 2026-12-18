@@ -67,8 +67,11 @@ export function AppShell({
     });
   }
 
+  // 注意: ルート要素に overflow-x-clip 等を付けると、子孫の position: fixed
+  // （下部タブバー）の基準が変わり iOS Safari で画面途中に浮く。
+  // 横はみ出し防止は main 側の overflow-x-clip で行う。
   return (
-    <div className="min-h-dvh overflow-x-clip bg-background">
+    <div className="min-h-dvh bg-background">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:shadow"
