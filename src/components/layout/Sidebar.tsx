@@ -30,7 +30,7 @@ export function Sidebar({
     <nav
       aria-label="メインメニュー"
       className={cn(
-        "sticky top-[calc(3.5rem+1px)] hidden h-[calc(100dvh-3.5rem-1px)] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-surface py-3 md:flex",
+        "hidden min-h-0 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-surface py-3 md:flex",
         collapsed ? "w-16 px-2" : "w-56 px-3",
       )}
     >

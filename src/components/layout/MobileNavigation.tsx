@@ -6,11 +6,6 @@ import type { NavItem } from "./nav-items";
 
 /**
  * ハンバーガー展開メニュー（全項目）。ヘッダー内の通常フローに置く想定。
- * 下部固定タブ（MobileBottomTabs）とは別コンポーネントに分けている理由:
- * ヘッダーには backdrop-blur があり、これは position:fixed の子要素にとって
- * 新しい containing block を作ってしまう（fixed がビューポートではなく
- * ヘッダー自身の下端に張り付いてしまう）。そのため fixed な下部タブは
- * ヘッダーの外（backdrop-blur の影響を受けない場所）に置く必要がある。
  */
 export function MobileMenuOverlay({
   items,
@@ -55,7 +50,9 @@ export function MobileMenuOverlay({
 }
 
 /**
- * モバイル用の固定下部タブ（最大5件）。backdrop-blur の影響を避けるためヘッダー外に置くこと。
+ * モバイル用の下部タブ（最大5件）。AppShell の縦 flex の末尾に通常フローで置く。
+ * 以前は position: fixed で固定していたが、iOS Safari で画面途中に浮く事象が
+ * 再発したため fixed をやめた（スクロールは main のみ）。
  * v2: タップ領域 56px（--bottom-nav-h）、文字 12px 以上、iOS のホームインジケーター分の
  * セーフエリアを下余白に確保。タブ間には薄い縦仕切りを入れ、現在地は色だけでなく
  * セグメント風の背景 + aria-current で示す。
@@ -71,7 +68,7 @@ export function MobileBottomTabs({
   return (
     <nav
       aria-label="下部メニュー"
-      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      className="relative z-30 grid shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       {tabs.map((item, index) => {
