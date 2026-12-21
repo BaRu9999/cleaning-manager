@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDeploymentId } from "@/lib/ui/deployment-id";
 
 /**
  * 現在配信中のデプロイ識別子を返す（表示・復旧専用）。
@@ -10,10 +11,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const deploymentId =
-    process.env.VERCEL_DEPLOYMENT_ID ??
-    process.env.VERCEL_GIT_COMMIT_SHA ??
-    "local";
+  const deploymentId = getDeploymentId();
   return NextResponse.json(
     { deploymentId },
     { headers: { "Cache-Control": "no-store" } },

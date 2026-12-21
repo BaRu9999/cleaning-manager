@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   attemptAutoReload,
   clearAutoReloadState,
+  fetchCurrentBuildId,
+  registerLoadedBuildId,
+  reloadForBuildUpdate,
   reloadWithFreshDocument,
 } from "@/lib/ui/auto-reload";
 import {
@@ -26,11 +29,16 @@ import { isChunkLoadError } from "@/lib/ui/client-error";
  * 現在のデプロイIDを定期・復帰時に確認し、切り替わっていたら
  * 操作前に最新HTMLへ誘導する（build-version.ts 参照）。
  */
-export function ChunkErrorRecovery() {
+export function ChunkErrorRecovery({
+  initialBuildId,
+}: {
+  initialBuildId: string;
+}) {
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const initialBuildIdRef = useRef<string | null>(null);
+  const initialBuildIdRef = useRef<string | null>(initialBuildId);
 
   useEffect(() => {
+    registerLoadedBuildId(initialBuildId);
     // 復旧用に付けたキャッシュ回避パラメータをURLから除去する
     try {
       const url = new URL(window.location.href);
@@ -70,32 +78,24 @@ export function ChunkErrorRecovery() {
     // --- ビルド切り替え検知 ---
     let cancelled = false;
     const checkBuild = async (trigger: BuildCheckTrigger) => {
-      try {
-        const res = await fetch("/api/build-version", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { deploymentId?: unknown };
-        const currentId =
-          typeof data.deploymentId === "string" ? data.deploymentId : null;
-        if (cancelled || !currentId) return;
-        if (!initialBuildIdRef.current) {
-          initialBuildIdRef.current = currentId;
-          return;
-        }
-        const action = decideBuildUpdateAction(
-          initialBuildIdRef.current,
-          currentId,
-          trigger,
-        );
-        if (action === "reload") reloadWithFreshDocument();
-        else if (action === "banner") setUpdateAvailable(true);
-      } catch {
-        // 通信失敗時は次回の確認に委ねる（表示には影響しない）
-      }
+      // 基準はHTML埋め込みの読み込み済みビルドID。取得値を初期値にすると
+      // 古いタブでも切り替えを見逃すため使わない。
+      const currentId = await fetchCurrentBuildId();
+      if (cancelled || !currentId) return;
+      const action = decideBuildUpdateAction(
+        initialBuildIdRef.current,
+        currentId,
+        trigger,
+      );
+      if (action === "reload") {
+        // ループ防止で切り替えられない場合はバナー案内に切り替える
+        if (!reloadForBuildUpdate(currentId)) setUpdateAvailable(true);
+      } else if (action === "banner") setUpdateAvailable(true);
     };
     void checkBuild("mount");
     const interval = window.setInterval(() => {
       if (!document.hidden) void checkBuild("interval");
-    }, 60_000);
+    }, 30_000);
     const onVisibility = () => {
       if (!document.hidden) void checkBuild("visible");
     };
@@ -115,7 +115,7 @@ export function ChunkErrorRecovery() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, []);
+  }, [initialBuildId]);
 
   if (!updateAvailable) return null;
 

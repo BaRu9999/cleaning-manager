@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@/config/constants";
 import { ChunkErrorRecovery } from "@/components/layout/ChunkErrorRecovery";
+import { getDeploymentId } from "@/lib/ui/deployment-id";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,7 +26,8 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
-        <ChunkErrorRecovery />
+        {/* 読み込んだビルドIDを埋め込み、デプロイ切り替え検知の基準にする */}
+        <ChunkErrorRecovery initialBuildId={getDeploymentId()} />
         {children}
       </body>
     </html>

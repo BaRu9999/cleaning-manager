@@ -9,7 +9,12 @@
  * 最新HTMLへ誘導することで、この初回エラーを予防する。
  */
 
-export type BuildCheckTrigger = "mount" | "interval" | "visible" | "restore";
+export type BuildCheckTrigger =
+  | "mount"
+  | "interval"
+  | "visible"
+  | "restore"
+  | "pre-submit";
 
 export type BuildUpdateAction = "none" | "banner" | "reload";
 
@@ -22,6 +27,12 @@ export type BuildUpdateAction = "none" | "banner" | "reload";
  *   操作を始める前なので自動で最新HTMLへ切り替える（reload）。
  * - 表示中に切り替わった場合は、入力中の内容を消さないよう
  *   バナーで再読み込みを案内するだけにする（banner）。
+ * - ただし完了・開始の送信直前（pre-submit）は、旧ビルドのまま
+ *   Server Action を送るとエラー画面になるため、バナー表示中でも
+ *   送信せず最新HTMLへ切り替える（reload）。入力下書きは
+ *   sessionStorage に保存済みで再読み込み後に復元される。
+ * - mount 時は、HTMLに埋め込まれた読み込み済みビルドIDと比べるため、
+ *   既に古いタブとして開かれた場合も操作前に切り替える（reload）。
  */
 export function decideBuildUpdateAction(
   initialId: string | null,
@@ -29,6 +40,13 @@ export function decideBuildUpdateAction(
   trigger: BuildCheckTrigger,
 ): BuildUpdateAction {
   if (!initialId || !currentId || initialId === currentId) return "none";
-  if (trigger === "visible" || trigger === "restore") return "reload";
+  if (
+    trigger === "visible" ||
+    trigger === "restore" ||
+    trigger === "pre-submit" ||
+    trigger === "mount"
+  ) {
+    return "reload";
+  }
   return "banner";
 }
