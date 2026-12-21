@@ -78,8 +78,11 @@ body {
   padding: 0;
   margin: 0;
   /* 注意: html/body への overflow-x: clip/hidden は iOS Safari で
-     position: fixed の下部タブバーの固定位置を壊す（画面途中に浮く）。
-     横はみ出し防止は main 側の overflow-x-clip と min-w-0 で行う。 */
+     position: fixed 要素の固定位置を壊すことがある（下部タブバーが
+     画面途中に浮く事象が 2026-12-18 / 12-21 に再発）。
+     下部タブバーは fixed をやめ、.app-shell の縦 flex の通常フローに
+     置くことでこの問題自体を回避する。横はみ出し防止は main 側の
+     overflow-x-clip と min-w-0 で行う。 */
 }
 
 body {
@@ -113,14 +116,16 @@ body {
   min-height: 56px;
 }
 
-/* モバイル下部ナビ分の余白（セーフエリア込み）。md 以上では解除する */
-.pb-bottom-nav {
-  padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 1.5rem);
-}
-@media (min-width: 768px) {
-  .pb-bottom-nav {
-    padding-bottom: 1.5rem;
-  }
+/*
+ * アプリシェル: 画面高さちょうどの縦 flex。
+ * ヘッダーと下部タブバーは通常フローで上下に固定され、スクロールするのは
+ * main だけ。これにより iOS Safari の position: fixed の位置ずれ
+ * （下部タブバーが画面途中に浮く）に依存しない。
+ * dvh は Safari のツールバー表示/非表示に追従する。未対応環境向けに vh を先に書く。
+ */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
 }
 
 /* キーボード操作時のフォーカス位置を全画面で明示（primary = 操作色） */

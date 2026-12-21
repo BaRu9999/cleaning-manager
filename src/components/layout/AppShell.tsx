@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -39,6 +39,10 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
+  // main がスクロール領域のため、画面ごとのスクロール位置を保持して
+  // 戻る操作で元の位置に戻れるようにする（window スクロール時の復元相当）
+  const scrollPositions = useRef(new Map<string, number>());
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const items = navItemsForRole(role, jobTitle);
@@ -55,6 +59,11 @@ export function AppShell({
     }
   }, []);
 
+  useEffect(() => {
+    const main = mainRef.current;
+    if (main) main.scrollTop = scrollPositions.current.get(pathname) ?? 0;
+  }, [pathname]);
+
   function toggleSidebar() {
     setCollapsed((prev) => {
       const next = !prev;
@@ -67,18 +76,20 @@ export function AppShell({
     });
   }
 
-  // 注意: ルート要素に overflow-x-clip 等を付けると、子孫の position: fixed
-  // （下部タブバー）の基準が変わり iOS Safari で画面途中に浮く。
-  // 横はみ出し防止は main 側の overflow-x-clip で行う。
+  // シェルは画面高さちょうどの縦 flex（.app-shell）。ヘッダーと下部タブバーは
+  // 通常フローで上下に置き、スクロールは main のみ。
+  // 以前は下部タブバーを position: fixed で固定していたが、iOS Safari で
+  // 画面途中に浮く事象が再発したため（2026-12-18 PR #12 / 12-21 再発）、
+  // fixed 自体に依存しない構造にした。
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="app-shell flex flex-col bg-background">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-bold focus:shadow"
       >
         本文へスキップ
       </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+      <header className="z-30 shrink-0 border-b border-border bg-surface">
         <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 md:h-14 md:px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
@@ -136,11 +147,13 @@ export function AppShell({
         />
       </header>
 
-      <div className="flex">
+      <div className="flex min-h-0 flex-1">
         <Sidebar groups={groups} isActive={isActive} collapsed={collapsed} onToggle={toggleSidebar} />
         <main
           id="main"
-          className={cn("min-w-0 flex-1 overflow-x-clip px-3 py-4 md:px-6 md:py-6", tabs.length > 0 && "pb-bottom-nav")}
+          ref={mainRef}
+          onScroll={(e) => scrollPositions.current.set(pathname, e.currentTarget.scrollTop)}
+          className="min-w-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-3 py-4 pb-6 md:px-6 md:py-6"
         >
           <div className={cn("mx-auto w-full min-w-0", WIDTH_CLASS[width])}>{children}</div>
         </main>
