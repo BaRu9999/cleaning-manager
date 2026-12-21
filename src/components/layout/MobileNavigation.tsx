@@ -50,12 +50,14 @@ export function MobileMenuOverlay({
 }
 
 /**
- * モバイル用の下部タブ（最大5件）。AppShell の縦 flex の末尾に通常フローで置く。
- * 以前は position: fixed で固定していたが、iOS Safari で画面途中に浮く事象が
- * 再発したため fixed をやめた（スクロールは main のみ）。
- * v2: タップ領域 56px（--bottom-nav-h）、文字 12px 以上、iOS のホームインジケーター分の
- * セーフエリアを下余白に確保。タブ間には薄い縦仕切りを入れ、現在地は色だけでなく
- * セグメント風の背景 + aria-current で示す。
+ * モバイル用の下部タブ（最大5件）。Liquid Glass 風の半透明・浮遊ピル型バー
+ * （2026-12-21 プレビュー承認済み）。AppShell のグリッドで main の上に
+ * 重ねて配置し、main の下余白を確保することで、バーの下をコンテンツが
+ * 流れて backdrop-filter でぼけて透ける。
+ * position: fixed は iOS Safari で画面途中に浮く事象が再発したため使わない
+ * （2026-12-18 PR #12 / 12-21 再発・PR #14）。
+ * タップ領域 52px、文字 12px、セーフエリア分の余白を確保。現在地は
+ * 滑って移動する選択ピル + 色 + aria-current で示す。
  */
 export function MobileBottomTabs({
   tabs,
@@ -65,13 +67,24 @@ export function MobileBottomTabs({
   isActive: (href: string) => boolean;
 }) {
   if (tabs.length === 0) return null;
+  const activeIndex = tabs.findIndex((item) => isActive(item.href));
   return (
     <nav
       aria-label="下部メニュー"
-      className="relative z-30 grid shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      className="liquid-glass-nav relative z-30 grid self-end justify-self-stretch rounded-full p-1.5 mb-[calc(0.75rem+env(safe-area-inset-bottom))] ml-[calc(0.875rem+env(safe-area-inset-left))] mr-[calc(0.875rem+env(safe-area-inset-right))] [grid-area:stack] md:hidden"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      {tabs.map((item, index) => {
+      {activeIndex >= 0 ? (
+        <span
+          className="liquid-glass-pill pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 rounded-full"
+          style={{
+            width: `calc((100% - 0.75rem) / ${tabs.length})`,
+            transform: `translateX(${activeIndex * 100}%)`,
+          }}
+          aria-hidden
+        />
+      ) : null}
+      {tabs.map((item) => {
         const Icon = item.icon;
         const active = isActive(item.href);
         return (
@@ -80,19 +93,10 @@ export function MobileBottomTabs({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex h-[var(--bottom-nav-h)] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold",
+              "liquid-glass-tab relative flex h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs font-bold",
               active ? "text-primary-fg" : "text-muted",
             )}
           >
-            {index > 0 ? (
-              <span className="absolute bottom-3 left-0 top-3 w-px bg-border" aria-hidden />
-            ) : null}
-            {active ? (
-              <span
-                className="absolute inset-x-1.5 inset-y-[5px] rounded-xl bg-primary-subtle ring-1 ring-primary-border"
-                aria-hidden
-              />
-            ) : null}
             <Icon className="relative h-5 w-5" aria-hidden />
             <span className="relative max-w-full truncate whitespace-nowrap">{item.short}</span>
           </Link>

@@ -69,8 +69,9 @@
 
 :root {
   color-scheme: light;
-  /* 下部ナビの高さ（セーフエリアを除く）。main の下余白と共有する */
-  --bottom-nav-h: 3.5rem;
+  /* 下部ナビが画面下端から占める高さ（セーフエリアを除く）。
+     浮遊ピル型バー（高さ 64px）+ 下マージン 12px。main の下余白と共有する */
+  --bottom-nav-h: 4.75rem;
 }
 
 html,
@@ -151,5 +152,85 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .toast-in {
     animation: none;
+  }
+}
+
+/*
+ * モバイル下部メニュー: Liquid Glass 風（2026-12-21 プレビュー承認済み）。
+ * 半透明の浮遊ピル型バーで、backdrop-filter により下を流れる main の
+ * コンテンツがぼけて透ける。配置は AppShell のグリッド重ね配置
+ * （position: fixed は iOS Safari の浮きバグ再発防止のため使わない）。
+ * backdrop-filter 非対応環境では不透明寄りの背景にフォールバックする。
+ */
+.liquid-glass-nav {
+  /* フォールバック（backdrop-filter 非対応時は不透明寄り） */
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 10px 32px rgba(15, 23, 42, 0.2),
+    0 2px 8px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+}
+.liquid-glass-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(204, 251, 241, 0.55));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(15, 118, 110, 0.18),
+    0 3px 10px rgba(15, 118, 110, 0.18),
+    inset 0 0 0 1px rgba(94, 234, 212, 0.65);
+  transition: transform 380ms cubic-bezier(0.32, 1.25, 0.4, 1);
+}
+.liquid-glass-tab {
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 150ms ease;
+}
+/* タップ時の軽い伸縮（液体っぽい変形） */
+.liquid-glass-tab:active {
+  transform: scale(0.92, 0.88);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass-nav {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.26));
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+  }
+}
+/* 端末がダーク表示のときはバーも濃色ガラスにする（本文はライト基調のまま） */
+@media (prefers-color-scheme: dark) {
+  .liquid-glass-nav {
+    background: rgba(22, 32, 47, 0.82);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 10px 32px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .liquid-glass-tab {
+    color: #cbd5e1;
+  }
+  .liquid-glass-tab[aria-current="page"] {
+    color: #5eead4;
+  }
+  .liquid-glass-pill {
+    background: linear-gradient(180deg, rgba(45, 212, 191, 0.32), rgba(45, 212, 191, 0.16));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 0 0 1px rgba(45, 212, 191, 0.5),
+      0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .liquid-glass-nav {
+      background: linear-gradient(180deg, rgba(22, 32, 47, 0.55), rgba(22, 32, 47, 0.38));
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass-pill,
+  .liquid-glass-tab {
+    transition: none;
+  }
+  .liquid-glass-tab:active {
+    transform: none;
   }
 }
