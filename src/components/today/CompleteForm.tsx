@@ -12,6 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { resizeImage } from "@/lib/media/resizeImage";
 import { saveFlash } from "@/lib/ui/flash";
+import { reloadWithFreshDocument } from "@/lib/ui/auto-reload";
 import { formatWorkload } from "@/lib/cleaning/workload";
 import {
   completeDraftKey,
@@ -272,7 +273,8 @@ export function CompleteForm({
       } catch {
         // 保存成功後の再描画例外でも実状態へ復旧するため再読み込みする
         // （2026-12-16 本番報告。保存前失敗なら未完了表示に戻る）。
-        window.location.reload();
+        // 古いHTMLの再利用を避けるためキャッシュ回避付きで取り直す。
+        reloadWithFreshDocument();
       }
     });
   }

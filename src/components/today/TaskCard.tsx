@@ -14,6 +14,7 @@ import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
 import { saveFlash } from "@/lib/ui/flash";
+import { reloadWithFreshDocument } from "@/lib/ui/auto-reload";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
@@ -77,7 +78,9 @@ export function TaskCard({ task }: { task: TaskCardData }) {
         // 保存自体は成功して再描画側で例外になる事例が本番で確認されたため
         // （2026-12-16）、例外種別を問わず再読み込みで実状態を表示して復旧する。
         // 保存前に失敗していた場合は未完了のまま表示されるので再操作できる。
-        window.location.reload();
+        // 通常の reload() は Safari が古いHTMLを再利用して同じ失敗を繰り返す
+        // ことがあるため、キャッシュ回避付きで最新HTMLを取り直す。
+        reloadWithFreshDocument();
       }
     });
   }
@@ -107,7 +110,8 @@ export function TaskCard({ task }: { task: TaskCardData }) {
       } catch {
         // 保存成功後の再描画例外でも実状態へ復旧するため再読み込みする
         // （2026-12-16 本番報告。保存前失敗なら未完了表示に戻る）。
-        window.location.reload();
+        // 古いHTMLの再利用を避けるためキャッシュ回避付きで取り直す。
+        reloadWithFreshDocument();
       }
     });
   }
