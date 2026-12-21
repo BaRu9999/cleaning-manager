@@ -76,11 +76,11 @@ export function AppShell({
     });
   }
 
-  // シェルは画面高さちょうどの縦 flex（.app-shell）。ヘッダーと下部タブバーは
-  // 通常フローで上下に置き、スクロールは main のみ。
-  // 以前は下部タブバーを position: fixed で固定していたが、iOS Safari で
-  // 画面途中に浮く事象が再発したため（2026-12-18 PR #12 / 12-21 再発）、
-  // fixed 自体に依存しない構造にした。
+  // シェルは画面高さちょうどの縦 flex（.app-shell）。スクロールは main のみ。
+  // 下部タブバー（Liquid Glass 風の浮遊ピル）は、コンテンツ領域のグリッドで
+  // main の上に重ねて配置する。position: fixed は iOS Safari で画面途中に
+  // 浮く事象が再発したため使わない（2026-12-18 PR #12 / 12-21 再発・PR #14）。
+  // バーの下をコンテンツが流れるよう main にバー分の下余白を確保する。
   return (
     <div className="app-shell flex flex-col bg-background">
       <a
@@ -89,8 +89,8 @@ export function AppShell({
       >
         本文へスキップ
       </a>
-      <header className="z-30 shrink-0 border-b border-border bg-surface">
-        <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 md:h-14 md:px-4">
+      <header className="z-30 shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
+        <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-1 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:h-14 md:px-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
@@ -147,19 +147,21 @@ export function AppShell({
         />
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <Sidebar groups={groups} isActive={isActive} collapsed={collapsed} onToggle={toggleSidebar} />
-        <main
-          id="main"
-          ref={mainRef}
-          onScroll={(e) => scrollPositions.current.set(pathname, e.currentTarget.scrollTop)}
-          className="min-w-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-3 py-4 pb-6 md:px-6 md:py-6"
-        >
-          <div className={cn("mx-auto w-full min-w-0", WIDTH_CLASS[width])}>{children}</div>
-        </main>
-      </div>
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] [grid-template-areas:'stack']">
+        <div className="flex min-h-0 min-w-0 [grid-area:stack]">
+          <Sidebar groups={groups} isActive={isActive} collapsed={collapsed} onToggle={toggleSidebar} />
+          <main
+            id="main"
+            ref={mainRef}
+            onScroll={(e) => scrollPositions.current.set(pathname, e.currentTarget.scrollTop)}
+            className="min-w-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-3 py-4 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.5rem)] md:px-6 md:py-6 md:pb-6"
+          >
+            <div className={cn("mx-auto w-full min-w-0", WIDTH_CLASS[width])}>{children}</div>
+          </main>
+        </div>
 
-      <MobileBottomTabs tabs={tabs} isActive={isActive} />
+        <MobileBottomTabs tabs={tabs} isActive={isActive} />
+      </div>
     </div>
   );
 }

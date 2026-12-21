@@ -426,7 +426,7 @@ export function CompleteForm({
       {error ? <Alert tone="danger">{error}</Alert> : null}
 
       {/* スマホでは画面下部（下部ナビの上）に追従させて押しやすくする。md以上は通常配置 */}
-      <div className="sticky bottom-2 z-10 -mx-1 space-y-1 rounded-xl bg-surface/95 p-1 md:static md:mx-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.5rem)] z-10 -mx-1 space-y-1 rounded-xl bg-surface/95 p-1 md:static md:mx-0 md:bg-transparent md:p-0">
         <Button
           size="lg"
           variant="success"
