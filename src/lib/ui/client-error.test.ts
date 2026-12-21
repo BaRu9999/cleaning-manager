@@ -44,7 +44,7 @@ describe("planAutoReload", () => {
 
   it("初回は自動再読み込みする", () => {
     const plan = planAutoReload(chunkError, null, 1_000_000);
-    expect(plan?.delayMs).toBe(800);
+    expect(plan?.delayMs).toBe(0);
     expect(plan?.nextState).toEqual({ count: 1, lastAt: 1_000_000 });
   });
 

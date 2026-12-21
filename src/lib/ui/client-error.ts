@@ -80,7 +80,9 @@ export function parseAutoReloadState(raw: string | null): AutoReloadState | null
  * 正常表示が続いた場合は呼び出し側が状態を消去するため、
  * 数十秒間隔の連続完了でも復旧が止まらない。
  */
-const CHUNK_RETRY_DELAYS_MS = [800, 2_000, 5_000];
+// 初回は即時（エラー画面をほぼ見せずに復旧する。2026-12-21 本番報告:
+// デプロイ直後の初回完了でエラー画面が表示された）。2回目以降は間隔を空ける。
+const CHUNK_RETRY_DELAYS_MS = [0, 2_000, 5_000];
 const RETRY_WINDOW_MS = 60_000;
 
 export function planAutoReload(
@@ -93,7 +95,7 @@ export function planAutoReload(
   const maxRetries = isChunkLoadError(error) ? CHUNK_RETRY_DELAYS_MS.length : 1;
   if (count >= maxRetries) return null;
   return {
-    delayMs: CHUNK_RETRY_DELAYS_MS[count] ?? 800,
+    delayMs: CHUNK_RETRY_DELAYS_MS[count] ?? 0,
     nextState: { count: count + 1, lastAt: now },
   };
 }
