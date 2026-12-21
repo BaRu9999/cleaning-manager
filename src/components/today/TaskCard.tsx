@@ -14,7 +14,10 @@ import { formatTimeJst } from "@/lib/date/jst";
 import { STATUS_CARD_CLASS } from "@/lib/cleaning/status";
 import { formatWorkload } from "@/lib/cleaning/workload";
 import { saveFlash } from "@/lib/ui/flash";
-import { reloadWithFreshDocument } from "@/lib/ui/auto-reload";
+import {
+  ensureCurrentBuildBeforeAction,
+  reloadWithFreshDocument,
+} from "@/lib/ui/auto-reload";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import {
   completeTaskAction,
@@ -57,6 +60,8 @@ export function TaskCard({ task }: { task: TaskCardData }) {
   function start() {
     setError(null);
     startTransition(async () => {
+      // デプロイ切り替え後の旧タブから送るとエラー画面になるため送信前に確認
+      if (!(await ensureCurrentBuildBeforeAction())) return;
       setOptimisticStatus("in_progress");
       try {
         const res = await startTaskAction(task.id);
@@ -88,6 +93,7 @@ export function TaskCard({ task }: { task: TaskCardData }) {
   function completeQuick() {
     setError(null);
     startTransition(async () => {
+      if (!(await ensureCurrentBuildBeforeAction())) return;
       setOptimisticStatus("done");
       // completeTaskAction は pending/overdue からでも直接 done にできる
       // （サーバー側に in_progress 経由の必須条件は無い）ため、

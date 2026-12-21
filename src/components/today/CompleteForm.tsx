@@ -12,7 +12,10 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { resizeImage } from "@/lib/media/resizeImage";
 import { saveFlash } from "@/lib/ui/flash";
-import { reloadWithFreshDocument } from "@/lib/ui/auto-reload";
+import {
+  ensureCurrentBuildBeforeAction,
+  reloadWithFreshDocument,
+} from "@/lib/ui/auto-reload";
 import { formatWorkload } from "@/lib/cleaning/workload";
 import {
   completeDraftKey,
@@ -227,6 +230,7 @@ export function CompleteForm({
   function start() {
     setError(null);
     startTransition(async () => {
+      if (!(await ensureCurrentBuildBeforeAction())) return;
       setOptimisticStatus("in_progress");
       try {
         const res = await startTaskAction(taskId);
@@ -247,6 +251,9 @@ export function CompleteForm({
       return;
     }
     startTransition(async () => {
+      // 旧ビルドのまま送るとエラー画面になるため送信前に確認する。
+      // 切り替わっていたら最新版へ移る（下書きは復元される）。
+      if (!(await ensureCurrentBuildBeforeAction())) return;
       try {
         const res = await completeTaskAction(taskId, {
           comment: comment.trim() || undefined,

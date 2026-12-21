@@ -14,7 +14,12 @@ describe("decideBuildUpdateAction", () => {
 
   it("表示中に切り替わったらバナー案内のみ（入力を消さない）", () => {
     expect(decideBuildUpdateAction("dpl_a", "dpl_b", "interval")).toBe("banner");
-    expect(decideBuildUpdateAction("dpl_a", "dpl_b", "mount")).toBe("banner");
+  });
+
+  it("送信直前とマウント時は切り替わっていたら送信せず最新版へ移る", () => {
+    expect(decideBuildUpdateAction("dpl_a", "dpl_b", "pre-submit")).toBe("reload");
+    expect(decideBuildUpdateAction("dpl_a", "dpl_b", "mount")).toBe("reload");
+    expect(decideBuildUpdateAction("dpl_a", "dpl_a", "pre-submit")).toBe("none");
   });
 
   it("隠れている間・BFCache復帰時に切り替わっていたら自動で切り替える", () => {
